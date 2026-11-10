@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Secrets: never commit API keys
+.env
+.env.*
+!.env.example
+
+# Agent run outputs and audit traces (may contain document content)
+runs/
+traces/
+*.trace.jsonl
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
