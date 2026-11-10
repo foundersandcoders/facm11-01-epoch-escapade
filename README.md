@@ -36,6 +36,21 @@ export ANTHROPIC_API_KEY=...
 
 Never commit `.env`. Tests do not need a key.
 
+## Run
+
+```bash
+metadata-assistant extract path/to/document.txt
+```
+
+For now this runs the agent loop on a plain-text file and prints the metadata it finds. PDF
+support, validation gates and the JSON manifest arrive with the week-2 and week-3 issues.
+
+| Setting | Environment variable | Default |
+| --- | --- | --- |
+| Model | `METADATA_ASSISTANT_MODEL` | `claude-sonnet-4-6` |
+| Max tokens per reply | `METADATA_ASSISTANT_MAX_TOKENS` | `16384` |
+| Max turns | `METADATA_ASSISTANT_MAX_TURNS` | `10` |
+
 ## Everyday commands
 
 | Task | Command |
@@ -50,9 +65,12 @@ CI runs the lint, the format check and the tests on every pull request.
 
 ```
 src/metadata_assistant/   the Python package
+  agent.py                the agent loop (client is passed in; nothing runs on import)
+  tools.py                tool registry and structured tool results
+  config.py               model and limits
+  cli.py                  the `metadata-assistant` command
 tests/                    unit tests (no API key needed)
 domains/                  one folder per domain: taxonomy, manifest schema, prompt, rules
-agent.py                  original agent-loop skeleton, refactored in issue #3
 .github/workflows/ci.yml  lint + tests on every pull request
 ```
 

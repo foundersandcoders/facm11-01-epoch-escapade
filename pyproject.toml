@@ -21,19 +21,20 @@ dev = [
     "ruff>=0.6",
 ]
 
+[project.scripts]
+metadata-assistant = "metadata_assistant.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/metadata_assistant"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["tests"]
 addopts = "-ra"
 
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-# agent.py is the original skeleton. It is refactored and moved into the
-# package in issue #3; until then it is left untouched and not linted.
-extend-exclude = ["agent.py"]
 
 [tool.ruff.lint]
 # E/W: style, F: pyflakes, I: import order, B: likely bugs, UP: modern syntax
