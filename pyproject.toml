@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "metadata-assistant"
+version = "0.1.0"
+description = "Proof-of-concept agent that extracts validated metadata from cancer research and railway documents."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "anthropic>=0.40",   # LLM client used by the extraction agent
+    "jsonschema>=4.20",  # manifest validation, independent of the LLM
+    "pyyaml>=6.0",       # domain taxonomies are written in YAML
+    "pypdf>=4.0",        # page-by-page PDF text extraction
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/metadata_assistant"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# agent.py is the original skeleton. It is refactored and moved into the
+# package in issue #3; until then it is left untouched and not linted.
+extend-exclude = ["agent.py"]
+
+[tool.ruff.lint]
+# E/W: style, F: pyflakes, I: import order, B: likely bugs, UP: modern syntax
+select = ["E", "W", "F", "I", "B", "UP"]
