@@ -1,0 +1,174 @@
+# Railway domain pack, v0 DRAFT (issue #5). Not yet signed off by the domain owner.
+#
+# Controlled vocabularies reused rather than invented:
+# - subsystems: the structural and functional areas of the rail system in
+#   Directive (EU) 2016/797, Annex II, which the TSIs are organised around.
+# - rams_aspects: reliability, availability, maintainability and safety as defined by
+#   EN 50126 (RAMS).
+# - countries: ISO 3166-1 English short names.
+
+title:
+  question: What is the title of the document?
+  description: The full title as published, without series or journal names.
+  evidence: The title on the cover or first page.
+  type: string
+  required: true
+  max_length: 400
+  group: identification
+
+authors:
+  question: Who are the personal authors, in the order listed?
+  description: Named individual authors; null for documents issued only by an organisation.
+  evidence: The author byline on the first page.
+  type: list[string]
+  required: false
+  group: identification
+
+organisation:
+  question: Which organisation issued or published the document?
+  description: The issuing body for reports and standards, or the lead affiliation for articles.
+  evidence: The cover, logo, header, or the first author affiliation.
+  type: string
+  required: false
+  max_length: 200
+  group: provenance
+
+publication_year:
+  question: In which year was the document published?
+  description: Year of publication of this version.
+  evidence: The publication date on the cover, header or citation line.
+  type: year
+  required: true
+  group: identification
+
+doi:
+  question: What is the DOI of the document?
+  description: The bare DOI, without https://doi.org/.
+  evidence: A DOI printed in the header, footer or citation line.
+  type: doi
+  required: false
+  group: identification
+
+document_type:
+  question: What kind of document is this?
+  description: The class of document.
+  evidence: The cover, series name or structure of the document.
+  type: string
+  required: true
+  options:
+    - research article
+    - review
+    - accident investigation report
+    - standard or specification
+    - technical report
+    - other
+  option_descriptions:
+    accident investigation report: An investigation of a specific incident, e.g. by RAIB.
+    standard or specification: A normative document, e.g. an EN, TSI or Railway Group Standard.
+  group: identification
+
+subsystems:
+  question: Which railway subsystems does the document address?
+  description: Structural and functional areas of the rail system as in Directive (EU) 2016/797 Annex II.
+  evidence: The equipment, systems or activities the document studies or investigates.
+  type: list[string]
+  required: true
+  min_items: 1
+  max_items: 4
+  options:
+    - infrastructure
+    - energy
+    - trackside control-command and signalling
+    - on-board control-command and signalling
+    - rolling stock
+    - operation and traffic management
+    - maintenance
+    - telematics applications
+  option_descriptions:
+    infrastructure: Track, points, level crossings, structures such as bridges and tunnels, stations.
+    energy: Traction power supply, including overhead contact lines and substations.
+    trackside control-command and signalling: Interlockings, train detection, trackside ETCS and signals.
+    on-board control-command and signalling: On-board ETCS, train protection and radio equipment.
+    rolling stock: Vehicles, including bogies, wheelsets, brakes and pantographs.
+    operation and traffic management: Timetabling, train control procedures and staff operating rules.
+    maintenance: Inspection and maintenance of any subsystem, including track worker safety.
+    telematics applications: Passenger information, ticketing and freight information systems.
+  group: content
+
+rams_aspects:
+  question: Which RAMS aspects does the document focus on?
+  description: Reliability, availability, maintainability or safety, as defined in EN 50126.
+  evidence: The stated objective or the outcome the document measures.
+  type: list[string]
+  required: false
+  options: [reliability, availability, maintainability, safety]
+  group: content
+
+research_method:
+  question: What is the main method used?
+  description: How the findings were produced.
+  evidence: The methods section, or the investigation approach of a report.
+  type: string
+  required: true
+  options:
+    - field measurement
+    - laboratory testing
+    - modelling or simulation
+    - statistical or machine learning analysis
+    - survey or human factors study
+    - incident investigation
+    - literature review
+    - other
+  group: content
+
+railway_type:
+  question: What type of railway does the document concern?
+  description: The kind of network or service.
+  evidence: The line, network or operator described.
+  type: string
+  required: false
+  options: [mainline, high-speed, urban or metro, tram or light rail, freight, heritage, multiple]
+  group: content
+
+event_type:
+  question: For an incident or accident, what type of event was it?
+  description: The event investigated; null for documents that are not about a specific event.
+  evidence: The summary of an investigation report.
+  type: string
+  required: false
+  options:
+    - collision between trains
+    - collision with an obstruction or road vehicle
+    - derailment
+    - level crossing accident
+    - person struck by a train
+    - near miss
+    - fire
+    - other
+  group: content
+
+countries:
+  question: In which countries is the studied railway located?
+  description: ISO 3166-1 English short names; null if not tied to a country.
+  evidence: The network, operator or location named in the document.
+  type: list[string]
+  required: false
+  group: content
+
+standards_referenced:
+  question: Which railway standards does the document refer to?
+  description: Identifiers of standards cited, e.g. EN 50126, EN 50128, GM/RT2000.
+  evidence: The references or the text where a standard is named.
+  type: list[string]
+  required: false
+  max_items: 10
+  group: provenance
+
+license:
+  question: Under which licence is the document published?
+  description: The licence of the document itself.
+  evidence: The licence or copyright statement.
+  type: string
+  required: false
+  options: [CC BY 4.0, CC BY-NC 4.0, CC BY-NC-ND 4.0, Open Government Licence v3.0, all rights reserved, other]
+  group: access
