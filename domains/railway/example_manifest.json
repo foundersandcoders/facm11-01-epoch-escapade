@@ -1,0 +1,16 @@
+{
+  "title": "Development of an On-Board Measurement System for Railway Vehicle Wheel Flange Wear",
+  "authors": ["Pacifique Turabimana", "Célestin Nkundineza"],
+  "organisation": "Addis Ababa University",
+  "publication_year": 2020,
+  "doi": "10.3390/s20010303",
+  "document_type": "research article",
+  "subsystems": ["rolling stock", "maintenance"],
+  "rams_aspects": ["safety", "maintainability"],
+  "research_method": "laboratory testing",
+  "railway_type": "tram or light rail",
+  "event_type": null,
+  "countries": ["Ethiopia"],
+  "standards_referenced": null,
+  "license": "CC BY 4.0"
+}

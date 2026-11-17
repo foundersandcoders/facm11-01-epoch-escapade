@@ -1,0 +1,238 @@
+# Cancer research domain pack, v0 DRAFT (issue #4). Not yet signed off by the domain owner.
+#
+# Controlled vocabularies reused rather than invented:
+# - cancer_types: OncoTree tissue-level nodes, version oncotree_2025_10_03
+#   (https://oncotree.mskcc.org), plus "Pan-cancer".
+# - cso_areas: the six current top-level categories of the Common Scientific Outline (CSO),
+#   the cancer research classification of the International Cancer Research Partnership
+#   (https://www.icrpartnership.org/cso). Category 7 (Scientific Model Systems) is historical.
+# - organisms: NCBI Taxonomy scientific names.
+# - study_design: based on MeSH publication types and standard epidemiological designs.
+
+title:
+  question: What is the title of the document?
+  description: The full title as published, without the journal name.
+  evidence: The title on the first page.
+  type: string
+  required: true
+  max_length: 400
+  group: identification
+
+authors:
+  question: Who are the authors, in the order listed?
+  description: Personal or group author names as printed, in byline order.
+  evidence: The author byline on the first page.
+  type: list[string]
+  required: true
+  min_items: 1
+  group: identification
+
+publication_year:
+  question: In which year was the document published?
+  description: Year of the version of record, not of submission or acceptance.
+  evidence: The publication date or citation line in the header or footer.
+  type: year
+  required: true
+  group: identification
+
+doi:
+  question: What is the DOI of the document?
+  description: The bare DOI, without https://doi.org/.
+  evidence: A DOI printed in the header, footer or citation line.
+  type: doi
+  required: false
+  group: identification
+
+document_type:
+  question: What kind of document is this?
+  description: The publication type, independent of the study design.
+  evidence: The article type label on the first page, or the structure of the document.
+  type: string
+  required: true
+  options: [research article, review, protocol, report, preprint, other]
+  option_descriptions:
+    review: Narrative or systematic review of published work; primary research is research article.
+    protocol: Planned study design without results.
+    report: Technical, funder or institutional report rather than a journal article.
+  group: identification
+
+study_design:
+  question: What is the primary design of the study?
+  description: The main study design reported by the authors.
+  evidence: A sentence in the abstract or methods that states the design.
+  type: string
+  required: true
+  options:
+    - randomised controlled trial
+    - non-randomised trial
+    - cohort study
+    - case-control study
+    - cross-sectional study
+    - case report or series
+    - laboratory study in vitro
+    - animal study in vivo
+    - computational or secondary data analysis
+    - systematic review or meta-analysis
+    - narrative review
+    - other
+  option_descriptions:
+    non-randomised trial: Interventional study without random allocation, including single-arm trials.
+    case-control study: Includes test-negative designs.
+    laboratory study in vitro: Cell lines, organoids or patient samples studied in the lab.
+    animal study in vivo: Experiments in animal models, alone or with in vitro work.
+    computational or secondary data analysis: New analysis of existing data, e.g. TCGA, with no new samples.
+  group: content
+
+cancer_types:
+  question: Which cancer types does the study address, by tissue of origin?
+  description: OncoTree tissue-level categories of the cancers studied.
+  evidence: Cancer types named in the title, abstract or study population.
+  type: list[string]
+  required: true
+  min_items: 1
+  max_items: 5
+  options:
+    - Adrenal Gland
+    - Ampulla of Vater
+    - Biliary Tract
+    - Bladder/Urinary Tract
+    - Bone
+    - Bowel
+    - Breast
+    - Cervix
+    - CNS/Brain
+    - Esophagus/Stomach
+    - Eye
+    - Head and Neck
+    - Kidney
+    - Liver
+    - Lung
+    - Lymphoid
+    - Myeloid
+    - Ovary/Fallopian Tube
+    - Pancreas
+    - Penis
+    - Peripheral Nervous System
+    - Peritoneum
+    - Pleura
+    - Prostate
+    - Skin
+    - Soft Tissue
+    - Testis
+    - Thymus
+    - Thyroid
+    - Uterus
+    - Vulva/Vagina
+    - Other
+    - Pan-cancer
+  option_descriptions:
+    Bowel: Colorectal and small bowel cancers.
+    Lymphoid: Lymphomas, lymphoid leukaemias and myeloma.
+    Myeloid: Myeloid leukaemias, myelodysplastic and myeloproliferative neoplasms.
+    Pan-cancer: Studies across more than five tissue types, or cancer in general.
+  group: content
+
+cso_areas:
+  question: Which areas of cancer research does the study contribute to?
+  description: Top-level Common Scientific Outline (CSO) categories, most relevant first.
+  evidence: The study aim and primary outcome in the abstract.
+  type: list[string]
+  required: true
+  min_items: 1
+  max_items: 3
+  options:
+    - Biology
+    - Etiology
+    - Prevention
+    - Early Detection, Diagnosis and Prognosis
+    - Treatment
+    - Cancer Control, Survivorship and Outcomes Research
+  option_descriptions:
+    Biology: Normal function, cancer initiation, progression and metastasis.
+    Etiology: Causes and risk factors, exogenous or endogenous, and their interactions.
+    Prevention: Interventions to prevent cancer, including diet, chemoprevention and vaccines.
+    Early Detection, Diagnosis and Prognosis: Screening, markers and technologies for detection, diagnosis or prognosis.
+    Treatment: Localised and systemic therapies, from discovery to clinical application.
+    Cancer Control, Survivorship and Outcomes Research: Patient care, survivorship, surveillance, health services and policy.
+  group: content
+
+organisms:
+  question: Which organisms were studied?
+  description: Species of the participants, animals or cell lines, as NCBI Taxonomy names.
+  evidence: The study population, animal model or cell line origin in the methods.
+  type: list[string]
+  required: true
+  min_items: 1
+  options: [Homo sapiens, Mus musculus, Rattus norvegicus, Danio rerio, other]
+  option_descriptions:
+    Homo sapiens: Human participants, patient samples or human cell lines.
+    Mus musculus: Mouse, including xenografts in mice.
+  group: content
+
+data_types:
+  question: Which kinds of data does the study generate or analyse?
+  description: The main data modalities in the results.
+  evidence: The methods section, data availability statement or figure types.
+  type: list[string]
+  required: false
+  options:
+    - genome or exome sequencing
+    - targeted sequencing or panel
+    - bulk transcriptomics
+    - single-cell omics
+    - spatial omics
+    - epigenomics
+    - proteomics or metabolomics
+    - medical imaging
+    - histopathology
+    - clinical records or registry data
+    - patient-reported outcomes
+    - other
+  group: content
+
+sample_size:
+  question: How many human participants or patients were included in the analysis?
+  description: Number of people in the main analysis; null for non-human or review studies.
+  evidence: The participant count in the abstract or the first results table.
+  type: integer
+  required: false
+  group: content
+
+clinical_trial_id:
+  question: What is the trial registration number?
+  description: Registry identifier such as NCT00058032 or ISRCTN22488978; the first one if several.
+  evidence: A registration statement, usually at the end of the abstract or methods.
+  type: string
+  required: false
+  max_length: 40
+  group: provenance
+
+data_availability:
+  question: How can the underlying data be accessed?
+  description: The access route stated in the data availability statement.
+  evidence: The data availability statement.
+  type: string
+  required: false
+  options: [open, controlled access, on request, not available]
+  option_descriptions:
+    open: Downloadable without an application, e.g. GEO or Zenodo.
+    controlled access: Through an application or data access committee, e.g. EGA or dbGaP.
+    on request: From the authors on reasonable request.
+  group: access
+
+data_url:
+  question: Where can the data behind the study be obtained?
+  description: A link to the dataset or repository record, not to the article.
+  evidence: The data availability statement or a URL in the methods.
+  type: url
+  required: false
+  group: access
+
+license:
+  question: Under which licence is the article published?
+  description: The licence of the article itself, not of the data or code.
+  evidence: The licence statement on the first page or at the end of the article.
+  type: string
+  required: false
+  options: [CC BY 4.0, CC BY-NC 4.0, CC BY-NC-ND 4.0, CC0, all rights reserved, other]
+  group: access

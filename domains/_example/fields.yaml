@@ -1,0 +1,59 @@
+# Example field specs: a reference for writing domain packs, used by the tests.
+# Not a real domain. The cancer (#4) and railway (#5) fields are agreed with their owners.
+
+title:
+  question: What is the title of the document?
+  description: The full title as published, without series or journal names.
+  evidence: The title on the first page or in the document properties.
+  type: string
+  required: true
+  max_length: 300
+  group: identification
+
+publication_year:
+  question: In which year was the document published?
+  description: Year of first publication, not of submission or of a later revision.
+  evidence: A publication date in the header, footer, citation line or copyright notice.
+  type: year
+  required: true
+  group: identification
+
+study_type:
+  question: What is the design of the study?
+  description: The primary study design reported by the authors.
+  evidence: A sentence in the abstract or methods that states the design.
+  type: string
+  required: true
+  options: [cohort, case-control, randomised controlled trial, review, other]
+  option_descriptions:
+    cohort: Participants followed over time to compare outcomes by exposure.
+    case-control: Participants selected by outcome and compared on past exposure.
+    other: A design not listed; explain it in the evidence.
+  group: content
+
+keywords:
+  question: Which keywords describe the subject of the document?
+  description: Author keywords if given, otherwise main topics named in the abstract.
+  evidence: A keywords line, or the abstract sentences the topics come from.
+  type: list[string]
+  required: true
+  min_items: 1
+  max_items: 8
+  group: content
+
+license:
+  question: Under which licence is the document or its data released?
+  description: The licence of the published document or dataset, not of any software.
+  evidence: A licence statement in the document, or a licence badge or notice it links to.
+  type: string
+  required: false
+  options: [CC BY 4.0, CC BY-NC 4.0, CC0, all rights reserved, other]
+  group: access
+
+data_url:
+  question: Where can the data behind the document be obtained?
+  description: A link to the dataset or a repository record, not to the article itself.
+  evidence: A data availability statement or a URL in the methods.
+  type: url
+  required: false
+  group: access

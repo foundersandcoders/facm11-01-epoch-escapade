@@ -1,0 +1,84 @@
+# Gold set, cancer research (issue #6). 10 open-access documents, all CC BY.
+# Licences checked in Europe PMC on 2026-11-17. Labels go in <id>.manifest.json, then a
+# second person checks each one. Chosen to cover different study designs, cancer types,
+# organisms and CSO areas.
+
+- id: cancer-01
+  title: Ovarian cancer population screening and mortality after long-term follow-up in the UK Collaborative Trial of Ovarian Cancer Screening (UKCTOCS) — a randomised controlled trial
+  doi: 10.1016/S0140-6736(21)00731-5
+  pmcid: PMC8192829
+  source: Lancet, 2021
+  licence: CC BY 4.0
+  covers: randomised controlled trial; ovary; early detection; large human population
+
+- id: cancer-02
+  title: Nivolumab plus ipilimumab with or without live bacterial supplementation in metastatic renal cell carcinoma — a randomized phase 1 trial
+  doi: 10.1038/s41591-022-01694-6
+  pmcid: PMC9018425
+  source: Nature Medicine, 2022
+  licence: CC BY 4.0
+  covers: small randomised trial; kidney; treatment; microbiome
+
+- id: cancer-03
+  title: Association of ultra-processed food consumption with colorectal cancer risk among men and women — results from three prospective US cohort studies
+  doi: 10.1136/bmj-2021-068921
+  pmcid: PMC9430376
+  source: BMJ, 2022
+  licence: CC BY 4.0
+  covers: cohort study; bowel; etiology
+
+- id: cancer-04
+  title: Vaccine effectiveness against COVID-19 breakthrough infections in patients with cancer (UKCCEP) — a population-based test-negative case-control study
+  doi: 10.1016/S1470-2045(22)00202-9
+  pmcid: PMC9126559
+  source: Lancet Oncology, 2022
+  licence: CC BY 4.0
+  covers: case-control study; pan-cancer; cancer control
+
+- id: cancer-05
+  title: Intra-prostatic tumour evolution, steps in metastatic spread and histogenomic associations revealed by integration of multi-region whole-genome sequencing with histopathological features
+  doi: 10.1186/s13073-024-01302-x
+  pmcid: PMC10877771
+  source: Genome Medicine, 2024
+  licence: CC BY 4.0
+  covers: whole-genome sequencing and histopathology; prostate; biology
+
+- id: cancer-06
+  title: A single-cell atlas of glioblastoma evolution under therapy reveals cell-intrinsic and cell-extrinsic therapeutic targets
+  doi: 10.1038/s43018-022-00475-x
+  pmcid: PMC9767870
+  source: Nature Cancer, 2022
+  licence: CC BY 4.0
+  covers: single-cell omics; CNS/brain; biology and treatment; public data deposit
+
+- id: cancer-07
+  title: Molecular analysis of XPO1 inhibitor and gemcitabine-nab-paclitaxel combination in KPC pancreatic cancer mouse model
+  doi: 10.1002/ctm2.1513
+  pmcid: PMC10739156
+  source: Clinical and Translational Medicine, 2023
+  licence: CC BY 4.0
+  covers: animal study in vivo; mouse; pancreas; treatment; no human sample size
+
+- id: cancer-08
+  title: Impact of physical exercise programs in breast cancer survivors on health-related quality of life, physical fitness, and body composition — evidence from systematic reviews and meta-analyses
+  doi: 10.3389/fonc.2022.955505
+  pmcid: PMC9782413
+  source: Frontiers in Oncology, 2022
+  licence: CC BY 4.0
+  covers: systematic review; breast; survivorship; patient-reported outcomes
+
+- id: cancer-09
+  title: Epitope editing enables targeted immunotherapy of acute myeloid leukaemia
+  doi: 10.1038/s41586-023-06496-5
+  pmcid: PMC10499609
+  source: Nature, 2023
+  licence: CC BY 4.0
+  covers: laboratory and animal study; myeloid; treatment; several organisms
+
+- id: cancer-10
+  title: MMP2 is a immunotherapy related biomarker and correlated with cancer-associated fibroblasts infiltrate in melanoma
+  doi: 10.1186/s12935-023-02862-5
+  pmcid: PMC9930295
+  source: Cancer Cell International, 2023
+  licence: CC BY 4.0
+  covers: computational analysis of public data (e.g. TCGA); skin; prognosis
