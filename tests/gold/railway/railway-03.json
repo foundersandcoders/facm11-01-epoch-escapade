@@ -1,0 +1,101 @@
+{
+  "id": "railway-03",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC6983205"
+  },
+  "manifest": {
+    "title": "Development of an On-Board Measurement System for Railway Vehicle Wheel Flange Wear",
+    "authors": [
+      "Pacifique Turabimana",
+      "Célestin Nkundineza"
+    ],
+    "organisation": "Addis Ababa University",
+    "publication_year": 2020,
+    "doi": "10.3390/s20010303",
+    "document_type": "research article",
+    "subsystems": [
+      "rolling stock",
+      "maintenance"
+    ],
+    "rams_aspects": [
+      "safety",
+      "maintainability"
+    ],
+    "research_method": "laboratory testing",
+    "railway_type": "tram or light rail",
+    "event_type": null,
+    "countries": [
+      "Ethiopia"
+    ],
+    "standards_referenced": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "organisation": {
+      "present": true,
+      "quote": "African Railway Center of Excellence, Addis Ababa Institute of Technology, Addis Ababa University",
+      "location": "Affiliations"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "The measurement system is fixed on the bogie frame",
+      "location": "Abstract"
+    },
+    "rams_aspects": {
+      "present": true,
+      "quote": "To avoid the unsafe operation of a rail vehicle ... The maintenance of railway systems is critical for their safe operation",
+      "location": "Abstract"
+    },
+    "research_method": {
+      "present": true,
+      "quote": "Laboratory experiments and computer simulations for of the electronic system were carried out",
+      "location": "Abstract"
+    },
+    "railway_type": {
+      "present": true,
+      "quote": "Addis Ababa Light Rail Transit Service (AALRTS)",
+      "location": "Abstract"
+    },
+    "event_type": {
+      "present": false,
+      "note": "Not about an incident."
+    },
+    "countries": {
+      "present": true,
+      "quote": "railway lines of developing countries ... Addis Ababa Light Rail Transit Service",
+      "location": "Abstract"
+    },
+    "standards_referenced": {
+      "present": false,
+      "note": "No standards cited."
+    },
+    "license": {
+      "present": true,
+      "quote": "Creative Commons Attribution (CC BY) license",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

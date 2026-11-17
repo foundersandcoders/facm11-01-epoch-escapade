@@ -1,0 +1,153 @@
+{
+  "id": "cancer-04",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC9126559"
+  },
+  "manifest": {
+    "title": "Vaccine effectiveness against COVID-19 breakthrough infections in patients with cancer (UKCCEP): a population-based test-negative case-control study",
+    "authors": [
+      "Lennard Y W Lee",
+      "Thomas Starkey",
+      "Maria C Ionescu",
+      "Martin Little",
+      "Michael Tilby",
+      "Arvind R Tripathy",
+      "Hayley S Mckenzie",
+      "Youssra Al-Hajji",
+      "Matthew Barnard",
+      "Liza Benny",
+      "Alexander Burnett",
+      "Emma L Cattell",
+      "Jackie Charman",
+      "James J Clark",
+      "Sam Khan",
+      "Qamar Ghafoor",
+      "George Illsley",
+      "Catherine Harper-Wynne",
+      "Rosie J Hattersley",
+      "Alvin J X Lee",
+      "Pauline C Leonard",
+      "Justin K H Liu",
+      "NCRI Consumer Forum",
+      "Matthew Pang",
+      "Jennifer S Pascoe",
+      "James R Platt",
+      "Vanessa A Potter",
+      "Amelia Randle",
+      "Anne S Rigg",
+      "Tim M Robinson",
+      "Tom W Roques",
+      "René L Roux",
+      "Stefan Rozmanowski",
+      "Mark H Tuthill",
+      "Isabella Watts",
+      "Sarah Williams",
+      "Tim Iveson",
+      "Siow Ming Lee",
+      "Gary Middleton",
+      "Mark Middleton",
+      "Andrew Protheroe",
+      "Matthew W Fittall",
+      "Tom Fowler",
+      "Peter Johnson"
+    ],
+    "publication_year": 2022,
+    "doi": "10.1016/S1470-2045(22)00202-9",
+    "document_type": "research article",
+    "study_design": "case-control study",
+    "cancer_types": [
+      "Pan-cancer"
+    ],
+    "cso_areas": [
+      "Cancer Control, Survivorship and Outcomes Research"
+    ],
+    "organisms": [
+      "Homo sapiens"
+    ],
+    "data_types": [
+      "clinical records or registry data"
+    ],
+    "sample_size": 28388149,
+    "clinical_trial_id": null,
+    "data_availability": "not available",
+    "data_url": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "population-based test-negative case-control study",
+      "location": "Title, Abstract"
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "Adults (aged ≥18 years) with cancer in the UKCCEP registry",
+      "location": "Abstract, Methods",
+      "note": "All cancers, from a national cancer registry."
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "vaccine effectiveness against breakthrough SARS-CoV-2 infections in patients with cancer",
+      "location": "Abstract",
+      "note": "About care of people with cancer, not cancer prevention."
+    },
+    "organisms": {
+      "present": true,
+      "quote": "Adults (aged ≥18 years)",
+      "location": "Abstract"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "we extracted data from the UKCCEP registry",
+      "location": "Abstract, Methods"
+    },
+    "sample_size": {
+      "present": true,
+      "quote": "The cancer cohort comprised 377 194 individuals ... The control population consisted of 28 010 955 individuals",
+      "location": "Abstract, Findings",
+      "note": "377,194 + 28,010,955. Reviewer: decide whether only the cancer cohort should count."
+    },
+    "clinical_trial_id": {
+      "present": false,
+      "note": "Observational study; not registered."
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "data from this study, including individual participant data, are not available for sharing",
+      "location": "Data sharing"
+    },
+    "data_url": {
+      "present": false,
+      "note": "Data not shared."
+    },
+    "license": {
+      "present": true,
+      "quote": "This is an Open Access article under the CC BY 4.0 license",
+      "location": "Permissions statement",
+      "note": "The PMC copy also carries Elsevier's COVID-19 resource notice; the article licence is CC BY 4.0."
+    }
+  }
+}

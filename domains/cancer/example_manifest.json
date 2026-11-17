@@ -35,13 +35,21 @@
   "doi": "10.1016/S0140-6736(21)00731-5",
   "document_type": "research article",
   "study_design": "randomised controlled trial",
-  "cancer_types": ["Ovary/Fallopian Tube"],
-  "cso_areas": ["Early Detection, Diagnosis and Prognosis"],
-  "organisms": ["Homo sapiens"],
-  "data_types": ["clinical records or registry data"],
+  "cancer_types": [
+    "Ovary/Fallopian Tube"
+  ],
+  "cso_areas": [
+    "Early Detection, Diagnosis and Prognosis"
+  ],
+  "organisms": [
+    "Homo sapiens"
+  ],
+  "data_types": [
+    "clinical records or registry data"
+  ],
   "sample_size": 202562,
   "clinical_trial_id": "ISRCTN22488978",
-  "data_availability": null,
+  "data_availability": "controlled access",
   "data_url": null,
   "license": "CC BY 4.0"
 }

@@ -1,0 +1,113 @@
+{
+  "id": "cancer-10",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC9930295"
+  },
+  "manifest": {
+    "title": "MMP2 is a immunotherapy related biomarker and correlated with cancer-associated fibroblasts infiltrate in melanoma",
+    "authors": [
+      "Kunwei Peng",
+      "Yanyan Zhang",
+      "Deyi Liu",
+      "Jingqi Chen"
+    ],
+    "publication_year": 2023,
+    "doi": "10.1186/s12935-023-02862-5",
+    "document_type": "research article",
+    "study_design": "computational or secondary data analysis",
+    "cancer_types": [
+      "Skin"
+    ],
+    "cso_areas": [
+      "Early Detection, Diagnosis and Prognosis",
+      "Treatment"
+    ],
+    "organisms": [
+      "Homo sapiens",
+      "Mus musculus"
+    ],
+    "data_types": [
+      "bulk transcriptomics"
+    ],
+    "sample_size": null,
+    "clinical_trial_id": null,
+    "data_availability": "open",
+    "data_url": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "The Cancer Genome Atlas (TCGA) and Gene Expression Profiling Interactive Analysis 2 (GEPIA2) databases were used",
+      "location": "Abstract, Methods",
+      "note": "Mostly TCGA analysis, plus a mouse experiment."
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "in melanoma",
+      "location": "Title",
+      "note": "Also a pan-cancer correlation, but the focus is melanoma."
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "associated with skin cutaneous melanoma (SKCM) patients prognosis ... MMP2 inhibitor works synergistically with PD-1 antibody",
+      "location": "Abstract"
+    },
+    "organisms": {
+      "present": true,
+      "quote": "Female immunocompetent (C57BL/6) mice",
+      "location": "Methods"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "The Cancer Genome Atlas (TCGA) and Gene Expression Profiling Interactive Analysis 2 (GEPIA2) databases were used",
+      "location": "Abstract, Methods"
+    },
+    "sample_size": {
+      "present": false,
+      "note": "The number of TCGA patients analysed is not stated."
+    },
+    "clinical_trial_id": {
+      "present": false,
+      "note": "Not a trial."
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "The public data used in this study can be found in online databases",
+      "location": "Availability of data and materials",
+      "note": "Public source data; other data on request."
+    },
+    "data_url": {
+      "present": false,
+      "note": "Databases are named but no dataset link is given."
+    },
+    "license": {
+      "present": true,
+      "quote": "Creative Commons Attribution 4.0 International License",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

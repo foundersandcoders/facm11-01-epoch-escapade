@@ -1,6 +1,6 @@
 # Gold set, cancer research (issue #6). 10 open-access documents, all CC BY.
-# Licences checked in Europe PMC on 2026-11-17. Labels go in <id>.manifest.json, then a
-# second person checks each one. Chosen to cover different study designs, cancer types,
+# Licences checked in Europe PMC on 2026-11-17. Labels are in <id>.json (format in
+# ../README.md). Chosen to cover different study designs, cancer types,
 # organisms and CSO areas.
 
 - id: cancer-01

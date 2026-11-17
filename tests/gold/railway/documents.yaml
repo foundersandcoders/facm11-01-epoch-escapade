@@ -1,47 +1,56 @@
-# Gold set, railway (issue #6). 10 public documents: 7 CC BY journal articles and
-# 3 RAIB accident investigation reports under the Open Government Licence v3.0.
-# Article licences checked in OpenAlex on 2026-11-17; confirm on the publisher page when
-# downloading. Labels go in <id>.manifest.json, then a second person checks each one.
-# Chosen to cover different subsystems, methods and document classes.
+# Gold set, railway (issue #6). 10 public documents: 7 research articles or preprints and
+# 3 RAIB accident investigation reports. Labels are in <id>.json (format in ../README.md).
+# `download` is the copy the labels were made from; publisher sites block scripted downloads,
+# so repository copies are used where available. Chosen to cover different subsystems,
+# methods, document classes and licences.
+#
+# Replaced on 2026-11-17 (no downloadable copy, or the licence could not be confirmed):
+#   Railway Interlockings review, PROMET 2022 (site down) → railway-01
+#   Pantograph-catenary overlap, J Sound Vib 2022 (no open copy) → railway-04
+#   Bayesian turnout failures, RESS 2021 (published version not CC BY) → railway-05
 
 - id: railway-01
-  title: Railway Interlockings – A Review of the Current State of Railway Safety Technology in Europe
-  doi: 10.7307/ptt.v34i3.3992
-  source: PROMET – Traffic & Transportation, 2022
-  licence: CC BY 4.0
-  covers: review; trackside control-command and signalling; safety
+  title: Design Tasks and Their Complexity for the European Train Control System with Hybrid Train Detection
+  doi: 10.1016/j.ejtl.2025.100161
+  download: https://arxiv.org/pdf/2308.02572v5
+  source: arXiv author manuscript, 2025 (published in EURO Journal on Transportation and Logistics)
+  licence: CC BY-NC-ND 4.0
+  covers: formal methods; trackside signalling (ETCS); non-CC BY licence
 
 - id: railway-02
   title: "Railway slab vs ballasted track: A comparison of track geometry degradation"
   doi: 10.1016/j.conbuildmat.2023.131121
+  download: https://idus.us.es/bitstream/11441/143984/1/CBM_2023_Charoenwong_Railway_OA.pdf
   source: Construction and Building Materials, 2023
   licence: CC BY 4.0
-  covers: statistical analysis of field data; infrastructure; maintenance
+  covers: numerical modelling; infrastructure; maintenance
 
 - id: railway-03
   title: Development of an On-Board Measurement System for Railway Vehicle Wheel Flange Wear
   doi: 10.3390/s20010303
+  download: https://europepmc.org/article/PMC/PMC6983205
   source: Sensors, 2020
   licence: CC BY 4.0
   covers: laboratory testing; rolling stock; light rail; Ethiopia (also the example manifest)
 
 - id: railway-04
-  title: "Railway pantograph-catenary interaction performance in an overlap section: Modelling, validation and analysis"
-  doi: 10.1016/j.jsv.2022.117506
-  source: Journal of Sound and Vibration, 2022
-  licence: CC BY 4.0
-  covers: modelling and simulation; energy; rolling stock
+  title: Estimating Available Traction Power in Multi-Train AC Railway Networks from a Distance-Dependent Power Envelope
+  download: https://arxiv.org/pdf/2606.28948v1
+  source: arXiv preprint, 2026
+  licence: CC BY 4.0 (stated on the arXiv record, not in the PDF)
+  covers: modelling; energy (traction power); preprint without DOI
 
 - id: railway-05
-  title: A hierarchical Bayesian-based model for hazard analysis of climate effect on failures of railway turnout components
-  doi: 10.1016/j.ress.2021.108130
-  source: Reliability Engineering & System Safety, 2021
-  licence: CC BY 4.0 (open copy is the accepted manuscript in the Salford repository)
-  covers: statistical analysis; infrastructure; reliability
+  title: Using In-Service Train Vibration for Detecting Railway Maintenance Needs
+  download: https://arxiv.org/pdf/2405.09560v1
+  source: arXiv preprint, 2024
+  licence: CC BY 4.0 (stated on the arXiv record, not in the PDF)
+  covers: machine learning; infrastructure maintenance; light rail; United States
 
 - id: railway-06
   title: Potential of auxiliary strobe lights on train locomotives to improve level crossing safety
   doi: 10.1016/j.apergo.2022.103767
+  download: https://elib.dlr.de/141883/
   source: Applied Ergonomics, 2022
   licence: CC BY 4.0
   covers: human factors study; level crossings; safety
@@ -49,27 +58,28 @@
 - id: railway-07
   title: Modelling and analysis of Virtual Coupling with dynamic safety margin considering risk factors in railway operations
   doi: 10.1016/j.jrtpm.2022.100313
+  download: https://resolver.tudelft.nl/uuid:f556219e-666c-440e-b6c0-8c52c56c7dd9
   source: Journal of Rail Transport Planning & Management, 2022
   licence: CC BY 4.0
   covers: modelling; operation and traffic management; on-board signalling
 
 - id: railway-08
   title: "Report 08/2026: Collision between two passenger trains near Talerddig"
-  url: https://www.gov.uk/raib-reports/report-08-slash-2026-collision-between-two-passenger-trains-near-talerddig
+  download: https://www.gov.uk/raib-reports/report-08-slash-2026-collision-between-two-passenger-trains-near-talerddig
   source: Rail Accident Investigation Branch (RAIB), 2026
   licence: Open Government Licence v3.0
-  covers: accident investigation report; collision between trains; no personal authors
+  covers: accident investigation report; collision between trains; no personal authors; 139 pages
 
 - id: railway-09
   title: "Report 12/2026: Collision between a passenger train and a van at Bax level crossing"
-  url: https://www.gov.uk/raib-reports/report-12-slash-2026-collision-between-a-passenger-train-and-a-van-at-bax-level-crossing
+  download: https://www.gov.uk/raib-reports/report-12-slash-2026-collision-between-a-passenger-train-and-a-van-at-bax-level-crossing
   source: Rail Accident Investigation Branch (RAIB), 2026
   licence: Open Government Licence v3.0
   covers: accident investigation report; level crossing accident
 
 - id: railway-10
   title: "Report 07/2026: Near miss with track workers at Bookham Tunnel"
-  url: https://www.gov.uk/raib-reports/report-07-slash-2026-near-miss-with-track-workers-at-bookham-tunnel
+  download: https://www.gov.uk/raib-reports/report-07-slash-2026-near-miss-with-track-workers-at-bookham-tunnel
   source: Rail Accident Investigation Branch (RAIB), 2026
   licence: Open Government Licence v3.0
   covers: accident investigation report; near miss; maintenance and track worker safety
