@@ -5,13 +5,23 @@ are defined in `domains/<domain>/fields.yaml`.
 
 ```
 tests/gold/
-  cancer/documents.yaml     # the 10 documents: link, source, licence
+  cancer/documents.yaml     # the 10 documents: PDF link, sha256, source, licence
+  cancer/pdf/cancer-01.pdf  # the document itself
   cancer/cancer-01.json     # expected manifest + evidence for one document
   railway/...
 ```
 
-The documents themselves are not stored here. Download them from the links in
-`documents.yaml`.
+The PDFs are committed. All are openly licensed (CC BY, CC BY-NC-ND or the Open
+Government Licence), which allows sharing them unchanged. `utils/fetch_gold.py`
+downloads them again from the `pdf` links and checks each against its recorded `sha256`:
+
+```bash
+python utils/fetch_gold.py --verify-only   # check the committed files (no network)
+python utils/fetch_gold.py                 # download any that are missing
+```
+
+If a source starts serving a different file, the checksum check fails. Check that the
+labels still hold for the new file before you update the `sha256`.
 
 ## Label file format
 

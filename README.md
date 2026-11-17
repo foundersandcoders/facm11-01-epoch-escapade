@@ -58,6 +58,7 @@ support, validation gates and the JSON manifest arrive with the week-2 and week-
 | Run the tests | `pytest` |
 | Lint | `ruff check .` |
 | Auto-format | `ruff format .` |
+| Verify the gold set PDFs | `python utils/fetch_gold.py --verify-only` |
 
 CI runs the lint, the format check and the tests on every pull request.
 
