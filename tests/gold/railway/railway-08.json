@@ -78,13 +78,14 @@
     },
     "rams_aspects": {
       "present": true,
-      "location": "See note",
-      "note": "No evidence recorded."
+      "quote": "RAIB has made",
+      "location": "Summary",
+      "note": "An accident investigation: safety."
     },
     "research_method": {
       "present": true,
-      "location": "See note",
-      "note": "No evidence recorded."
+      "quote": "RAIB's investigation found",
+      "location": "Summary"
     },
     "railway_type": {
       "present": true,
