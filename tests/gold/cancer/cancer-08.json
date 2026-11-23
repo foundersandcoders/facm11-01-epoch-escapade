@@ -1,0 +1,114 @@
+{
+  "id": "cancer-08",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC9782413"
+  },
+  "manifest": {
+    "title": "Impact of physical exercise programs in breast cancer survivors on health-related quality of life, physical fitness, and body composition: Evidence from systematic reviews and meta-analyses",
+    "authors": [
+      "Ana Joaquim",
+      "Inês Leão",
+      "Pedro Antunes",
+      "Andreia Capela",
+      "Sofia Viamonte",
+      "Alberto J Alves",
+      "Luísa A Helguero",
+      "Ana Macedo"
+    ],
+    "publication_year": 2022,
+    "doi": "10.3389/fonc.2022.955505",
+    "document_type": "review",
+    "study_design": "systematic review or meta-analysis",
+    "cancer_types": [
+      "Breast"
+    ],
+    "cso_areas": [
+      "Cancer Control, Survivorship and Outcomes Research"
+    ],
+    "organisms": [
+      "Homo sapiens"
+    ],
+    "data_types": [
+      "patient-reported outcomes"
+    ],
+    "sample_size": null,
+    "clinical_trial_id": null,
+    "data_availability": "open",
+    "data_url": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "an overview of systematic reviews and meta-analyses",
+      "location": "Abstract, Aim",
+      "note": "An umbrella review."
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "breast cancer survivors",
+      "location": "Title"
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "Impact of physical exercise programs in breast cancer survivors on health-related quality of life",
+      "location": "Title"
+    },
+    "organisms": {
+      "present": true,
+      "quote": "breast cancer survivors",
+      "location": "Abstract"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "health-related quality of life",
+      "location": "Title",
+      "note": "Also fitness and body composition, which have no option."
+    },
+    "sample_size": {
+      "present": false,
+      "note": "Review: participants per included review range from 214 to 5761; no single total."
+    },
+    "clinical_trial_id": {
+      "present": false,
+      "note": "A review, not a trial. It is registered with INPLASY (INPLASY2022110053), which is a review registration and does not belong in this field."
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "The original contributions and search strategy presented in the study are included in the article/Supplementary Material",
+      "location": "Data availability statement"
+    },
+    "data_url": {
+      "present": false,
+      "note": "Data are in the article; no separate dataset."
+    },
+    "license": {
+      "present": true,
+      "quote": "Creative Commons Attribution License (CC BY)",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

@@ -1,0 +1,103 @@
+{
+  "id": "railway-07",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Publisher PDF from the TU Delft repository"
+  },
+  "manifest": {
+    "title": "Modelling and analysis of Virtual Coupling with dynamic safety margin considering risk factors in railway operations",
+    "authors": [
+      "Egidio Quaglietta",
+      "Panagiotis Spartalis",
+      "Meng Wang",
+      "Rob M.P. Goverde",
+      "Paul van Koningsbruggen"
+    ],
+    "organisation": "Delft University of Technology",
+    "publication_year": 2022,
+    "doi": "10.1016/j.jrtpm.2022.100313",
+    "document_type": "research article",
+    "subsystems": [
+      "on-board control-command and signalling",
+      "operation and traffic management"
+    ],
+    "rams_aspects": [
+      "safety"
+    ],
+    "research_method": "modelling or simulation",
+    "railway_type": "mainline",
+    "event_type": null,
+    "countries": [
+      "United Kingdom"
+    ],
+    "standards_referenced": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "organisation": {
+      "present": true,
+      "quote": "Department of Transport & Planning, Delft University of Technology",
+      "location": "First page"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "Thanks to a Vehicle-to-Vehicle communication, trains could be separated by less than an absolute braking distance",
+      "location": "Abstract"
+    },
+    "rams_aspects": {
+      "present": true,
+      "quote": "dynamic safety margin considering risk factors",
+      "location": "Title"
+    },
+    "research_method": {
+      "present": true,
+      "quote": "Modelling and analysis of Virtual Coupling",
+      "location": "Title"
+    },
+    "railway_type": {
+      "present": true,
+      "quote": "Main Line in the UK (Fig. 4). It has four tracks",
+      "location": "Section 5.1"
+    },
+    "event_type": {
+      "present": false,
+      "note": "Not about an incident."
+    },
+    "countries": {
+      "present": true,
+      "quote": "Main Line in the UK",
+      "location": "Section 5.1"
+    },
+    "standards_referenced": {
+      "present": false,
+      "note": "ETCS Level 3 is mentioned as a concept; no standard identifiers are cited."
+    },
+    "license": {
+      "present": true,
+      "quote": "Licence CC BY",
+      "location": "Repository cover page"
+    }
+  }
+}

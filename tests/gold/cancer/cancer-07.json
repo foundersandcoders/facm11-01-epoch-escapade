@@ -1,0 +1,127 @@
+{
+  "id": "cancer-07",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC10739156"
+  },
+  "manifest": {
+    "title": "Molecular analysis of XPO1 inhibitor and gemcitabine–nab‐paclitaxel combination in KPC pancreatic cancer mouse model",
+    "authors": [
+      "Md. Hafiz Uddin",
+      "Mohammad Najeeb Al‐Hallak",
+      "Husain Yar Khan",
+      "Amro Aboukameel",
+      "Yiwei Li",
+      "Sahar F. Bannoura",
+      "Gregory Dyson",
+      "Seongho Kim",
+      "Yosef Mzannar",
+      "Ibrahim Azar",
+      "Tanya Odisho",
+      "Amr Mohamed",
+      "Yosef Landesman",
+      "Steve Kim",
+      "Rafic Beydoun",
+      "Ramzi M. Mohammad",
+      "Philip A. Philip",
+      "Anthony F. Shields",
+      "Asfar S. Azmi"
+    ],
+    "publication_year": 2023,
+    "doi": "10.1002/ctm2.1513",
+    "document_type": "research article",
+    "study_design": "animal study in vivo",
+    "cancer_types": [
+      "Pancreas"
+    ],
+    "cso_areas": [
+      "Treatment"
+    ],
+    "organisms": [
+      "Mus musculus"
+    ],
+    "data_types": [
+      "spatial omics",
+      "single-cell omics",
+      "histopathology"
+    ],
+    "sample_size": null,
+    "clinical_trial_id": null,
+    "data_availability": null,
+    "data_url": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "investigated the impact of selinexor–gemcitabine–nab-paclitaxel ... on ... (KPC) mouse model",
+      "location": "Abstract, Methods"
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "KPC pancreatic cancer mouse model",
+      "location": "Title"
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "XPO1 inhibitor and gemcitabine–nab-paclitaxel combination",
+      "location": "Title"
+    },
+    "organisms": {
+      "present": true,
+      "quote": "KPC mouse model",
+      "location": "Abstract",
+      "note": "Cell lines are KPC mouse-derived; human cells are mentioned only as earlier work."
+    },
+    "data_types": {
+      "present": true,
+      "quote": "digital spatial profiling (DSP) and single nuclear RNA sequencing (snRNAseq)",
+      "location": "Abstract",
+      "note": "Immunohistochemistry → histopathology."
+    },
+    "sample_size": {
+      "present": false,
+      "note": "No human participants."
+    },
+    "clinical_trial_id": {
+      "present": false,
+      "note": "NCT02178436 is cited as the earlier phase I study, not this one."
+    },
+    "data_availability": {
+      "present": false,
+      "note": "No data availability statement found in the full text."
+    },
+    "data_url": {
+      "present": false,
+      "note": "No data link."
+    },
+    "license": {
+      "present": true,
+      "quote": "This is an open access article under the terms of the Creative Commons Attribution License",
+      "location": "Licence statement, page 2",
+      "note": "The visible text gives no version. '4.0' comes from the hyperlink behind 'Creative Commons Attribution' (http://creativecommons.org/licenses/by/4.0/), which plain text extraction does not show. An agent answering 'CC BY 4.0' or 'other' from the text alone should not be penalised. The earlier quote was copied from the Europe PMC rendering, which shows the link URL as text."
+    }
+  }
+}

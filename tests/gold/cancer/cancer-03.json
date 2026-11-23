@@ -1,0 +1,118 @@
+{
+  "id": "cancer-03",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC9430376"
+  },
+  "manifest": {
+    "title": "Association of ultra-processed food consumption with colorectal cancer risk among men and women: results from three prospective US cohort studies",
+    "authors": [
+      "Lu Wang",
+      "Mengxi Du",
+      "Kai Wang",
+      "Neha Khandpur",
+      "Sinara Laurini Rossato",
+      "Jean-Philippe Drouin-Chartier",
+      "Euridice Martínez Steele",
+      "Edward Giovannucci",
+      "Mingyang Song",
+      "Fang Fang Zhang"
+    ],
+    "publication_year": 2022,
+    "doi": "10.1136/bmj-2021-068921",
+    "document_type": "research article",
+    "study_design": "cohort study",
+    "cancer_types": [
+      "Bowel"
+    ],
+    "cso_areas": [
+      "Etiology"
+    ],
+    "organisms": [
+      "Homo sapiens"
+    ],
+    "data_types": [
+      "clinical records or registry data",
+      "other"
+    ],
+    "sample_size": 206248,
+    "clinical_trial_id": null,
+    "data_availability": "not available",
+    "data_url": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "Prospective cohort study with dietary intake assessed every four years",
+      "location": "Abstract, Design"
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "colorectal cancer risk",
+      "location": "Title"
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "association between consumption of ultra-processed foods and risk of colorectal cancer",
+      "location": "Abstract, Objective"
+    },
+    "organisms": {
+      "present": true,
+      "quote": "Men (n= 46 341) ... and women (n=159 907)",
+      "location": "Abstract, Participants"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "food frequency questionnaires",
+      "location": "Abstract",
+      "note": "Diet questionnaires have no specific option ('other'); cancer outcomes come from records."
+    },
+    "sample_size": {
+      "present": true,
+      "quote": "Men (n= 46 341) ... women (n=159 907)",
+      "location": "Abstract, Participants",
+      "note": "46,341 + 159,907 = 206,248; the total is not printed as one number."
+    },
+    "clinical_trial_id": {
+      "present": false,
+      "note": "Observational study; not registered."
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "No additional data available.",
+      "location": "Data availability statement"
+    },
+    "data_url": {
+      "present": false,
+      "note": "No data link."
+    },
+    "license": {
+      "present": true,
+      "quote": "Creative Commons Attribution (CC BY 4.0) license",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

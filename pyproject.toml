@@ -29,7 +29,7 @@ packages = ["src/metadata_assistant"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["tests"]
+pythonpath = ["tests", "utils"]
 addopts = "-ra"
 
 [tool.ruff]

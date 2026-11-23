@@ -1,0 +1,136 @@
+{
+  "id": "cancer-02",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC9018425"
+  },
+  "manifest": {
+    "title": "Nivolumab plus ipilimumab with or without live bacterial supplementation in metastatic renal cell carcinoma: a randomized phase 1 trial",
+    "authors": [
+      "Nazli Dizman",
+      "Luis Meza",
+      "Paulo Bergerot",
+      "Marice Alcantara",
+      "Tanya Dorff",
+      "Yung Lyou",
+      "Paul Frankel",
+      "Yujie Cui",
+      "Valerie Mira",
+      "Marian Llamas",
+      "Joann Hsu",
+      "Zeynep Zengin",
+      "Nicholas Salgia",
+      "Sabrina Salgia",
+      "Jasnoor Malhotra",
+      "Neal Chawla",
+      "Alex Chehrazi-Raffle",
+      "Ramya Muddasani",
+      "John Gillece",
+      "Lauren Reining",
+      "Jeff Trent",
+      "Motomichi Takahashi",
+      "Kentaro Oka",
+      "Seiya Higashi",
+      "Marcin Kortylewski",
+      "Sarah K. Highlander",
+      "Sumanta K. Pal"
+    ],
+    "publication_year": 2022,
+    "doi": "10.1038/s41591-022-01694-6",
+    "document_type": "research article",
+    "study_design": "randomised controlled trial",
+    "cancer_types": [
+      "Kidney"
+    ],
+    "cso_areas": [
+      "Treatment"
+    ],
+    "organisms": [
+      "Homo sapiens"
+    ],
+    "data_types": [
+      "clinical records or registry data",
+      "other"
+    ],
+    "sample_size": 30,
+    "clinical_trial_id": "NCT03829111",
+    "data_availability": "controlled access",
+    "data_url": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "30 treatment-naive patients ... were randomized 2:1",
+      "location": "Abstract",
+      "note": "Phase 1, open-label, but randomised."
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "metastatic renal cell carcinoma",
+      "location": "Title"
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "nivolumab and ipilimumab with or without daily oral CBM588",
+      "location": "Abstract"
+    },
+    "organisms": {
+      "present": true,
+      "quote": "30 treatment-naive patients",
+      "location": "Abstract"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "Stool metagenomic sequencing was performed",
+      "location": "Abstract",
+      "note": "Stool metagenomics has no specific option, so it is 'other'; clinical outcomes are 'clinical records'."
+    },
+    "sample_size": {
+      "present": true,
+      "quote": "30 treatment-naive patients",
+      "location": "Abstract"
+    },
+    "clinical_trial_id": {
+      "present": true,
+      "quote": "single-center study (NCT03829111)",
+      "location": "Abstract"
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "Proposals will be vetted by the TGen Data Access Committee",
+      "location": "Data availability"
+    },
+    "data_url": {
+      "present": false,
+      "note": "Data transferred on request through TGen; no dataset link."
+    },
+    "license": {
+      "present": true,
+      "quote": "Creative Commons Attribution 4.0 International License",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

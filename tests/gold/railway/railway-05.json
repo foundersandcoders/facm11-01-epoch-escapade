@@ -1,0 +1,101 @@
+{
+  "id": "railway-05",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "arXiv:2405.09560v1 (preprint, 3 May 2024)"
+  },
+  "manifest": {
+    "title": "Using In-Service Train Vibration for Detecting Railway Maintenance Needs",
+    "authors": [
+      "Irene Alisjahbana"
+    ],
+    "organisation": "Stanford University",
+    "publication_year": 2024,
+    "doi": null,
+    "document_type": "research article",
+    "subsystems": [
+      "infrastructure",
+      "maintenance"
+    ],
+    "rams_aspects": [
+      "maintainability"
+    ],
+    "research_method": "statistical or machine learning analysis",
+    "railway_type": "tram or light rail",
+    "event_type": null,
+    "countries": [
+      "United States"
+    ],
+    "standards_referenced": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "organisation": {
+      "present": true,
+      "quote": "Stanford University",
+      "location": "First page"
+    },
+    "publication_year": {
+      "present": true,
+      "quote": "arXiv:2405.09560v1 [eess.SP] 3 May 2024",
+      "location": "arXiv stamp"
+    },
+    "doi": {
+      "present": false,
+      "note": "Preprint without a DOI."
+    },
+    "document_type": {
+      "present": true,
+      "quote": "arXiv:2405.09560v1",
+      "location": "First page",
+      "note": "A preprint, labelled 'research article'."
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "a method is proposed to detect different maintenance needs of railway track systems",
+      "location": "Abstract"
+    },
+    "rams_aspects": {
+      "present": true,
+      "quote": "detect different maintenance needs of railway track systems",
+      "location": "Abstract"
+    },
+    "research_method": {
+      "present": true,
+      "quote": "by using a simple classifier such as the k-nearest neighbor (k-NN) algorithm",
+      "location": "Abstract"
+    },
+    "railway_type": {
+      "present": true,
+      "quote": "measurements obtained from 2 Light Rail Vehicles in Pittsburgh, Pennsylvania",
+      "location": "Section 3"
+    },
+    "event_type": {
+      "present": false,
+      "note": "Not about an incident."
+    },
+    "countries": {
+      "present": true,
+      "quote": "Light Rail Vehicles in Pittsburgh, Pennsylvania",
+      "location": "Section 3"
+    },
+    "standards_referenced": {
+      "present": false,
+      "note": "No standards cited."
+    },
+    "license": {
+      "present": false,
+      "note": "CC BY 4.0 is shown on the arXiv record only, not in the PDF."
+    }
+  }
+}

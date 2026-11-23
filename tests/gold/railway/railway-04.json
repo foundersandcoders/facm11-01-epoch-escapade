@@ -1,0 +1,107 @@
+{
+  "id": "railway-04",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "arXiv:2606.28948v1 (preprint, 27 Jun 2026)"
+  },
+  "manifest": {
+    "title": "Estimating Available Traction Power in Multi-Train AC Railway Networks from a Distance-Dependent Power Envelope",
+    "authors": [
+      "Márton László Ambrus",
+      "Xiao Liu",
+      "Stuart Hillmansen",
+      "Zhongbei Tian"
+    ],
+    "organisation": "University of Birmingham",
+    "publication_year": 2026,
+    "doi": null,
+    "document_type": "research article",
+    "subsystems": [
+      "energy"
+    ],
+    "rams_aspects": null,
+    "research_method": "modelling or simulation",
+    "railway_type": "mainline",
+    "event_type": null,
+    "countries": [
+      "United Kingdom"
+    ],
+    "standards_referenced": [
+      "EN 50388-1",
+      "EN 50163"
+    ],
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "organisation": {
+      "present": true,
+      "quote": "The authors are with the Birmingham Centre for Railway Research ... University of Birmingham",
+      "location": "First page footnote"
+    },
+    "publication_year": {
+      "present": true,
+      "quote": "arXiv:2606.28948v1 [eess.SY] 27 Jun 2026",
+      "location": "arXiv stamp"
+    },
+    "doi": {
+      "present": false,
+      "note": "Preprint without a DOI."
+    },
+    "document_type": {
+      "present": true,
+      "quote": "arXiv:2606.28948v1",
+      "location": "First page",
+      "note": "A preprint; the railway pack has no 'preprint' option, so it is 'research article'."
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "mainline alternating-current railway feeders",
+      "location": "Abstract",
+      "note": "Results go to drivers through the advisory channel; 'operation and traffic management' is arguable."
+    },
+    "rams_aspects": {
+      "present": false,
+      "note": "Focus is available power and capacity; reliability is mentioned only in passing."
+    },
+    "research_method": {
+      "present": true,
+      "quote": "A railway power-flow model, with trains represented under a voltage-dependent automatic current-limitation characteristic",
+      "location": "Abstract"
+    },
+    "railway_type": {
+      "present": true,
+      "quote": "mainline alternating-current railway feeders",
+      "location": "Abstract"
+    },
+    "event_type": {
+      "present": false,
+      "note": "Not about an incident."
+    },
+    "countries": {
+      "present": true,
+      "quote": "abstracted from GB mainline practice rather than any specific",
+      "location": "Section on parameters",
+      "note": "Parameters are typical of GB, not a specific line."
+    },
+    "standards_referenced": {
+      "present": true,
+      "quote": "Its current-limitation behaviour follows EN 50388-1",
+      "location": "Abstract",
+      "note": "EN 50163 is cited 5 times in the body."
+    },
+    "license": {
+      "present": false,
+      "note": "CC BY 4.0 is shown on the arXiv record only, not in the PDF."
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "id": "railway-01",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "arXiv:2308.02572v5 (author manuscript, 2 Jul 2025)"
+  },
+  "manifest": {
+    "title": "Design Tasks and Their Complexity for the European Train Control System with Hybrid Train Detection",
+    "authors": [
+      "Stefan Engels",
+      "Tom Peham",
+      "Judith Przigoda",
+      "Nils Przigoda",
+      "Robert Wille"
+    ],
+    "organisation": "Technical University of Munich",
+    "publication_year": 2025,
+    "doi": "10.1016/j.ejtl.2025.100161",
+    "document_type": "research article",
+    "subsystems": [
+      "trackside control-command and signalling"
+    ],
+    "rams_aspects": null,
+    "research_method": "modelling or simulation",
+    "railway_type": null,
+    "event_type": null,
+    "countries": null,
+    "standards_referenced": [
+      "CCS TSI"
+    ],
+    "license": "CC BY-NC-ND 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "organisation": {
+      "present": true,
+      "quote": "S. Engels and T. Peham are with the Technical University of Munich",
+      "location": "First page footnote"
+    },
+    "publication_year": {
+      "present": true,
+      "quote": "©2025. This manuscript version is made available under the CC-BY-NC-ND 4.0 license",
+      "location": "First page"
+    },
+    "doi": {
+      "present": false,
+      "note": "The journal DOI is on the arXiv record, not in this manuscript."
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "Level 2 with Hybrid Train Detection of the European Train Control System (ETCS L2 HTD)",
+      "location": "Abstract",
+      "note": "Design of virtual subsections is trackside."
+    },
+    "rams_aspects": {
+      "present": false,
+      "note": "About capacity and design complexity, not RAMS."
+    },
+    "research_method": {
+      "present": true,
+      "quote": "we fill this gap by providing a formal description of design tasks ... and proof that these tasks are NP-complete",
+      "location": "Abstract",
+      "note": "Formal proofs have no option; 'modelling' is the closest. 'other' is also defensible."
+    },
+    "railway_type": {
+      "present": false,
+      "note": "Not tied to a type of railway."
+    },
+    "event_type": {
+      "present": false,
+      "note": "Not about an incident."
+    },
+    "countries": {
+      "present": false,
+      "note": "General ETCS; affiliations are in Germany and Austria but no network is studied."
+    },
+    "standards_referenced": {
+      "present": true,
+      "quote": "It is specified in the Control Command and Signalling Technical Support Instrument (CCS TSI)",
+      "location": "Introduction"
+    },
+    "license": {
+      "present": true,
+      "quote": "made available under the CC-BY-NC-ND 4.0 license",
+      "location": "First page"
+    }
+  }
+}

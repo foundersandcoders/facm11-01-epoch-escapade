@@ -1,9 +1,14 @@
 # Gold set, cancer research (issue #6). 10 open-access documents, all CC BY.
-# Licences checked in Europe PMC on 2026-11-17. Labels go in <id>.manifest.json, then a
-# second person checks each one. Chosen to cover different study designs, cancer types,
+# Licences checked in Europe PMC on 2026-11-17. Labels are in <id>.json (format in
+# ../README.md). Chosen to cover different study designs, cancer types,
 # organisms and CSO areas.
+# `pdf` is a direct link to the published PDF, stored as pdf/<id>.pdf and pinned by `sha256`
+# (fetch with utils/fetch_gold.py). Labels were made from the Europe PMC full text of the
+# same article.
 
 - id: cancer-01
+  pdf: https://discovery.ucl.ac.uk/10127837/3/Menon_Manchanda_2021_Lancet_UKCTOCS_longterm-outcomes.pdf
+  sha256: 4dfa23668e9e9f5d9119000eb60956b635b66fca43cadd328a96eba3857ed7ff
   title: Ovarian cancer population screening and mortality after long-term follow-up in the UK Collaborative Trial of Ovarian Cancer Screening (UKCTOCS) — a randomised controlled trial
   doi: 10.1016/S0140-6736(21)00731-5
   pmcid: PMC8192829
@@ -12,6 +17,8 @@
   covers: randomised controlled trial; ovary; early detection; large human population
 
 - id: cancer-02
+  pdf: https://pmc-oa-opendata.s3.amazonaws.com/PMC9018425.1/PMC9018425.1.pdf
+  sha256: fcb32ab64614dfa864682069a376cf28f05900046b91070377ebaada00b22104
   title: Nivolumab plus ipilimumab with or without live bacterial supplementation in metastatic renal cell carcinoma — a randomized phase 1 trial
   doi: 10.1038/s41591-022-01694-6
   pmcid: PMC9018425
@@ -20,6 +27,8 @@
   covers: small randomised trial; kidney; treatment; microbiome
 
 - id: cancer-03
+  pdf: https://www.bmj.com/content/bmj/378/bmj-2021-068921.full.pdf
+  sha256: 82ad04fbcd527bd7b61ec3801409c69aef03cb5ea44ec4727ac3ffc3aa30d18b
   title: Association of ultra-processed food consumption with colorectal cancer risk among men and women — results from three prospective US cohort studies
   doi: 10.1136/bmj-2021-068921
   pmcid: PMC9430376
@@ -28,6 +37,8 @@
   covers: cohort study; bowel; etiology
 
 - id: cancer-04
+  pdf: https://pmc-oa-opendata.s3.amazonaws.com/PMC9126559.1/PMC9126559.1.pdf
+  sha256: 0c9fedb6a2a400a578cc3c6c221e88c33dd1c15a71e830a54b7f8d97d19874de
   title: Vaccine effectiveness against COVID-19 breakthrough infections in patients with cancer (UKCCEP) — a population-based test-negative case-control study
   doi: 10.1016/S1470-2045(22)00202-9
   pmcid: PMC9126559
@@ -36,6 +47,8 @@
   covers: case-control study; pan-cancer; cancer control
 
 - id: cancer-05
+  pdf: https://pmc-oa-opendata.s3.amazonaws.com/PMC10877771.1/PMC10877771.1.pdf
+  sha256: dd696b4132d12eb8a4c7876f915624fc97500e3495fa3a94be3c10e635cf00ab
   title: Intra-prostatic tumour evolution, steps in metastatic spread and histogenomic associations revealed by integration of multi-region whole-genome sequencing with histopathological features
   doi: 10.1186/s13073-024-01302-x
   pmcid: PMC10877771
@@ -44,6 +57,8 @@
   covers: whole-genome sequencing and histopathology; prostate; biology
 
 - id: cancer-06
+  pdf: https://pmc-oa-opendata.s3.amazonaws.com/PMC9767870.1/PMC9767870.1.pdf
+  sha256: 148d5816a77398952cf2071efa7dd7c9ad49e109e6f87b18916a94becd6a77ed
   title: A single-cell atlas of glioblastoma evolution under therapy reveals cell-intrinsic and cell-extrinsic therapeutic targets
   doi: 10.1038/s43018-022-00475-x
   pmcid: PMC9767870
@@ -52,6 +67,8 @@
   covers: single-cell omics; CNS/brain; biology and treatment; public data deposit
 
 - id: cancer-07
+  pdf: https://pmc-oa-opendata.s3.amazonaws.com/PMC10739156.1/PMC10739156.1.pdf
+  sha256: a6a34ab50db20937f7aee2e21b589972aa761433ff461d2a51b084281702ebaf
   title: Molecular analysis of XPO1 inhibitor and gemcitabine-nab-paclitaxel combination in KPC pancreatic cancer mouse model
   doi: 10.1002/ctm2.1513
   pmcid: PMC10739156
@@ -60,6 +77,8 @@
   covers: animal study in vivo; mouse; pancreas; treatment; no human sample size
 
 - id: cancer-08
+  pdf: https://pmc-oa-opendata.s3.amazonaws.com/PMC9782413.1/PMC9782413.1.pdf
+  sha256: 41ad00e03cde529bde64e8f645c3f14c1e3465a4c8ff93aabacb85efea3dd55a
   title: Impact of physical exercise programs in breast cancer survivors on health-related quality of life, physical fitness, and body composition — evidence from systematic reviews and meta-analyses
   doi: 10.3389/fonc.2022.955505
   pmcid: PMC9782413
@@ -68,6 +87,8 @@
   covers: systematic review; breast; survivorship; patient-reported outcomes
 
 - id: cancer-09
+  pdf: https://pmc-oa-opendata.s3.amazonaws.com/PMC10499609.1/PMC10499609.1.pdf
+  sha256: 8cde8e4fe18ca853d9e51f404093d2d596389a9ec9536c9e3105e145b125dd74
   title: Epitope editing enables targeted immunotherapy of acute myeloid leukaemia
   doi: 10.1038/s41586-023-06496-5
   pmcid: PMC10499609
@@ -76,6 +97,8 @@
   covers: laboratory and animal study; myeloid; treatment; several organisms
 
 - id: cancer-10
+  pdf: https://pmc-oa-opendata.s3.amazonaws.com/PMC9930295.1/PMC9930295.1.pdf
+  sha256: 5f8e1cddd1bb4b1cc9d4327a3ac7fdba3cf3a9ba15719b7646309587429c0455
   title: MMP2 is a immunotherapy related biomarker and correlated with cancer-associated fibroblasts infiltrate in melanoma
   doi: 10.1186/s12935-023-02862-5
   pmcid: PMC9930295

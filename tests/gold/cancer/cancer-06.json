@@ -1,0 +1,128 @@
+{
+  "id": "cancer-06",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC9767870"
+  },
+  "manifest": {
+    "title": "A single-cell atlas of glioblastoma evolution under therapy reveals cell-intrinsic and cell-extrinsic therapeutic targets",
+    "authors": [
+      "Lin Wang",
+      "Jangham Jung",
+      "Husam Babikir",
+      "Karin Shamardani",
+      "Saket Jain",
+      "Xi Feng",
+      "Nalin Gupta",
+      "Susanna Rosi",
+      "Susan Chang",
+      "David Raleigh",
+      "David Solomon",
+      "Joanna J. Phillips",
+      "Aaron A. Diaz"
+    ],
+    "publication_year": 2022,
+    "doi": "10.1038/s43018-022-00475-x",
+    "document_type": "research article",
+    "study_design": "laboratory study in vitro",
+    "cancer_types": [
+      "CNS/Brain"
+    ],
+    "cso_areas": [
+      "Biology",
+      "Treatment"
+    ],
+    "organisms": [
+      "Homo sapiens",
+      "Mus musculus"
+    ],
+    "data_types": [
+      "single-cell omics",
+      "epigenomics",
+      "spatial omics"
+    ],
+    "sample_size": 49,
+    "clinical_trial_id": null,
+    "data_availability": "controlled access",
+    "data_url": "https://ega-archive.org/studies/EGAS00001004909",
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "quote": "Resource",
+      "location": "Article type",
+      "note": "The journal labels it 'Resource'; it is primary research."
+    },
+    "study_design": {
+      "present": true,
+      "quote": "We profiled 86 longitudinal fresh-frozen tissue specimens from 49 patients",
+      "location": "Results",
+      "note": "Mainly patient-specimen profiling, plus one mouse experiment."
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "A single-cell atlas of glioblastoma",
+      "location": "Title"
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "reveals cell-intrinsic and cell-extrinsic therapeutic targets",
+      "location": "Title"
+    },
+    "organisms": {
+      "present": true,
+      "quote": "we employed an immunocompetent, intracranial murine model",
+      "location": "Results"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "single-nucleus RNA, single-cell open-chromatin, DNA and spatial transcriptomic/proteomic assays",
+      "location": "Abstract"
+    },
+    "sample_size": {
+      "present": true,
+      "quote": "86 longitudinal fresh-frozen tissue specimens from 49 patients",
+      "location": "Results"
+    },
+    "clinical_trial_id": {
+      "present": false,
+      "note": "Not a trial."
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "raw sequenced reads, are available from the European Genome–phenome Archive repository ... accession EGAS00001004909",
+      "location": "Data availability",
+      "note": "Raw data controlled (EGA); processed data open (GEO GSE174554)."
+    },
+    "data_url": {
+      "present": true,
+      "quote": "EGAS00001004909",
+      "location": "Data availability",
+      "note": "URL built from the accession number."
+    },
+    "license": {
+      "present": true,
+      "quote": "Creative Commons Attribution 4.0 International License",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

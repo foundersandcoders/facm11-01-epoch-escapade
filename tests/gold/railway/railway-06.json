@@ -1,0 +1,108 @@
+{
+  "id": "railway-06",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Publisher PDF from the DLR repository (elib.dlr.de/141883)"
+  },
+  "manifest": {
+    "title": "Potential of auxiliary strobe lights on train locomotives to improve level crossing safety",
+    "authors": [
+      "Anne Silla",
+      "Annika Dressler",
+      "Esko Lehtonen",
+      "Ari Virtanen",
+      "Johannes Mesimäki",
+      "Jan Grippenkoven"
+    ],
+    "organisation": "VTT Technical Research Centre of Finland",
+    "publication_year": 2022,
+    "doi": "10.1016/j.apergo.2022.103767",
+    "document_type": "research article",
+    "subsystems": [
+      "rolling stock",
+      "infrastructure"
+    ],
+    "rams_aspects": [
+      "safety"
+    ],
+    "research_method": "survey or human factors study",
+    "railway_type": "mainline",
+    "event_type": null,
+    "countries": [
+      "Finland"
+    ],
+    "standards_referenced": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "organisation": {
+      "present": true,
+      "quote": "VTT Technical Research Centre of Finland Ltd.",
+      "location": "First page",
+      "note": "Lead author's affiliation."
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "An auxiliary strobe light system installed on trains ... passive railway crossings",
+      "location": "Abstract",
+      "note": "Lights are on rolling stock; level crossings are infrastructure."
+    },
+    "rams_aspects": {
+      "present": true,
+      "quote": "to improve level crossing safety",
+      "location": "Title"
+    },
+    "research_method": {
+      "present": true,
+      "quote": "evaluated using questionnaires, behavioural measures, and eye tracking",
+      "location": "Abstract"
+    },
+    "railway_type": {
+      "present": true,
+      "quote": "the system prototype was being tested on the main railway network",
+      "location": "Methods",
+      "note": "Only the field test site; the topic (passive level crossings) is not tied to a type of railway."
+    },
+    "event_type": {
+      "present": false,
+      "note": "About level crossing accidents in general, not one incident."
+    },
+    "countries": {
+      "present": true,
+      "quote": "Sääksjärvi, Finland, where the system prototype was being tested",
+      "location": "Methods",
+      "note": "The simulator study ran at the DLR in Braunschweig, Germany, but a simulator is not a studied railway, so Germany is not listed."
+    },
+    "standards_referenced": {
+      "present": false,
+      "note": "No standards cited."
+    },
+    "license": {
+      "present": true,
+      "quote": "open access article under the CC BY license",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

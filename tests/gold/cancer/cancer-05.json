@@ -1,0 +1,136 @@
+{
+  "id": "cancer-05",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC10877771"
+  },
+  "manifest": {
+    "title": "Intra-prostatic tumour evolution, steps in metastatic spread and histogenomic associations revealed by integration of multi-region whole-genome sequencing with histopathological features",
+    "authors": [
+      "Srinivasa Rao",
+      "Clare Verrill",
+      "Lucia Cerundolo",
+      "Nasullah Khalid Alham",
+      "Zeynep Kaya",
+      "Miriam O’Hanlon",
+      "Alicia Hayes",
+      "Adam Lambert",
+      "Martha James",
+      "Iain D C Tullis",
+      "Jane Niederer",
+      "Shelagh Lovell",
+      "Altan Omer",
+      "Francisco Lopez",
+      "Tom Leslie",
+      "Francesca Buffa",
+      "Richard J Bryant",
+      "Alastair D Lamb",
+      "Boris Vojnovic",
+      "David C Wedge",
+      "Ian G Mills",
+      "Dan J Woodcock",
+      "Ian Tomlinson",
+      "Freddie C Hamdy"
+    ],
+    "publication_year": 2024,
+    "doi": "10.1186/s13073-024-01302-x",
+    "document_type": "research article",
+    "study_design": "laboratory study in vitro",
+    "cancer_types": [
+      "Prostate"
+    ],
+    "cso_areas": [
+      "Biology",
+      "Early Detection, Diagnosis and Prognosis"
+    ],
+    "organisms": [
+      "Homo sapiens"
+    ],
+    "data_types": [
+      "genome or exome sequencing",
+      "histopathology"
+    ],
+    "sample_size": 5,
+    "clinical_trial_id": null,
+    "data_availability": "controlled access",
+    "data_url": "https://ega-archive.org/datasets/EGAD00001011174",
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "We performed whole-genome sequencing on 42 prostate cancer samples",
+      "location": "Abstract, Methods",
+      "note": "Sequencing of patient tissue maps to 'laboratory study in vitro' as defined."
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "Intra-prostatic tumour evolution",
+      "location": "Title"
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "These findings have implications for diagnosis and risk stratification",
+      "location": "Abstract, Conclusions",
+      "note": "Mainly tumour evolution (Biology), with diagnostic relevance."
+    },
+    "organisms": {
+      "present": true,
+      "quote": "five treatment-naive patients",
+      "location": "Abstract"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "multi-region whole-genome sequencing with histopathological features",
+      "location": "Title"
+    },
+    "sample_size": {
+      "present": true,
+      "quote": "five treatment-naive patients with locally advanced disease",
+      "location": "Abstract, Methods"
+    },
+    "clinical_trial_id": {
+      "present": false,
+      "note": "Not a trial."
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "Sequencing data are available at the European Genome-Phenome archive (EGAD00001011174)",
+      "location": "Availability of data and materials",
+      "note": "EGA is controlled access."
+    },
+    "data_url": {
+      "present": true,
+      "quote": "EGAD00001011174",
+      "location": "Availability of data and materials",
+      "note": "The URL is built from the accession number (labelling convention)."
+    },
+    "license": {
+      "present": true,
+      "quote": "Creative Commons Attribution 4.0 International License",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

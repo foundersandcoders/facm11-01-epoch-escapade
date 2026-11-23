@@ -1,0 +1,138 @@
+{
+  "id": "cancer-01",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC8192829"
+  },
+  "manifest": {
+    "title": "Ovarian cancer population screening and mortality after long-term follow-up in the UK Collaborative Trial of Ovarian Cancer Screening (UKCTOCS): a randomised controlled trial",
+    "authors": [
+      "Usha Menon",
+      "Aleksandra Gentry-Maharaj",
+      "Matthew Burnell",
+      "Naveena Singh",
+      "Andy Ryan",
+      "Chloe Karpinskyj",
+      "Giulia Carlino",
+      "Julie Taylor",
+      "Susan K Massingham",
+      "Maria Raikou",
+      "Jatinderpal K Kalsi",
+      "Robert Woolas",
+      "Ranjit Manchanda",
+      "Rupali Arora",
+      "Laura Casey",
+      "Anne Dawnay",
+      "Stephen Dobbs",
+      "Simon Leeson",
+      "Tim Mould",
+      "Mourad W Seif",
+      "Aarti Sharma",
+      "Karin Williamson",
+      "Yiling Liu",
+      "Lesley Fallowfield",
+      "Alistair J McGuire",
+      "Stuart Campbell",
+      "Steven J Skates",
+      "Ian J Jacobs",
+      "Mahesh Parmar"
+    ],
+    "publication_year": 2021,
+    "doi": "10.1016/S0140-6736(21)00731-5",
+    "document_type": "research article",
+    "study_design": "randomised controlled trial",
+    "cancer_types": [
+      "Ovary/Fallopian Tube"
+    ],
+    "cso_areas": [
+      "Early Detection, Diagnosis and Prognosis"
+    ],
+    "organisms": [
+      "Homo sapiens"
+    ],
+    "data_types": [
+      "clinical records or registry data"
+    ],
+    "sample_size": 202562,
+    "clinical_trial_id": "ISRCTN22488978",
+    "data_availability": "controlled access",
+    "data_url": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "In this randomised controlled trial, postmenopausal women aged 50-74 years were recruited",
+      "location": "Abstract, Methods"
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "Ovarian cancer population screening",
+      "location": "Title",
+      "note": "Tubal cancer is included; both map to Ovary/Fallopian Tube."
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "to determine if population screening can reduce deaths due to the disease",
+      "location": "Title, Abstract"
+    },
+    "organisms": {
+      "present": true,
+      "quote": "postmenopausal women aged 50-74 years",
+      "location": "Abstract"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "Follow-up was through national registries.",
+      "location": "Abstract",
+      "note": "Screening used CA125 and ultrasound, but the analysed outcome data are registry data; medical imaging is arguable."
+    },
+    "sample_size": {
+      "present": true,
+      "quote": "202 562 were included in the analysis",
+      "location": "Abstract, Findings"
+    },
+    "clinical_trial_id": {
+      "present": true,
+      "quote": "registered with ISRCTN, 22488978, and ClinicalTrials.gov, NCT00058032",
+      "location": "Abstract",
+      "note": "Two registrations; the first listed is used."
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "Data requestors will need to sign a data access agreement",
+      "location": "Data sharing"
+    },
+    "data_url": {
+      "present": false,
+      "note": "Data are available on application; no dataset link."
+    },
+    "license": {
+      "present": true,
+      "quote": "This is an Open Access article under the CC BY 4.0 license.",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

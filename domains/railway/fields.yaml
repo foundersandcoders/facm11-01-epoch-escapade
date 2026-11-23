@@ -5,7 +5,6 @@
 #   Directive (EU) 2016/797, Annex II, which the TSIs are organised around.
 # - rams_aspects: reliability, availability, maintainability and safety as defined by
 #   EN 50126 (RAMS).
-# - countries: ISO 3166-1 English short names.
 
 title:
   question: What is the title of the document?
@@ -149,7 +148,7 @@ event_type:
 
 countries:
   question: In which countries is the studied railway located?
-  description: ISO 3166-1 English short names; null if not tied to a country.
+  description: Common English country names, e.g. United Kingdom, United States; null if not tied to a country.
   evidence: The network, operator or location named in the document.
   type: list[string]
   required: false

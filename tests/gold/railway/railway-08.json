@@ -1,0 +1,117 @@
+{
+  "id": "railway-08",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "RAIB report PDF (GOV.UK)"
+  },
+  "manifest": {
+    "title": "Collision between two passenger trains near Talerddig, Powys, 21 October 2024",
+    "authors": null,
+    "organisation": "Rail Accident Investigation Branch",
+    "publication_year": 2026,
+    "doi": null,
+    "document_type": "accident investigation report",
+    "subsystems": [
+      "rolling stock",
+      "infrastructure",
+      "operation and traffic management"
+    ],
+    "rams_aspects": [
+      "safety"
+    ],
+    "research_method": "incident investigation",
+    "railway_type": "mainline",
+    "event_type": "collision between trains",
+    "countries": [
+      "United Kingdom"
+    ],
+    "standards_referenced": [
+      "GI/RT7006",
+      "GM/RT2100",
+      "GM/RT2461",
+      "RIS-2700-RST",
+      "GM/RT2044",
+      "GM/RT2045",
+      "RIS-0386-CCS",
+      "GK/RT0064",
+      "NR/L3/TRK/3510",
+      "EN 12663"
+    ],
+    "license": "Open Government Licence v3.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "quote": "Collision between two passenger trains near Talerddig, Powys 21 October 2024",
+      "location": "Cover",
+      "note": "The GOV.UK page title adds 'Report 08/2026:'."
+    },
+    "authors": {
+      "present": false,
+      "note": "Issued by RAIB; no personal authors."
+    },
+    "organisation": {
+      "present": true,
+      "quote": "Rail Accident Report ... This report is published by the Rail Accident Investigation Branch",
+      "location": "Cover"
+    },
+    "publication_year": {
+      "present": true,
+      "quote": "Report 08/2026 June 2026",
+      "location": "Cover"
+    },
+    "doi": {
+      "present": false,
+      "note": "No DOI."
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "the two sanding systems fitted to train 1J25 ... did not dispense sand ... the approach speed of train 1J25",
+      "location": "Summary",
+      "note": "Rolling stock (sanders), infrastructure (railhead adhesion), operation (approach speed)."
+    },
+    "rams_aspects": {
+      "present": true,
+      "quote": "RAIB has made",
+      "location": "Summary",
+      "note": "An accident investigation: safety."
+    },
+    "research_method": {
+      "present": true,
+      "quote": "RAIB's investigation found",
+      "location": "Summary"
+    },
+    "railway_type": {
+      "present": true,
+      "quote": "The trains were operating on Network Rail's Cambrian lines",
+      "location": "Summary",
+      "note": "A single-track regional line on the national network."
+    },
+    "event_type": {
+      "present": true,
+      "quote": "collided with train 1S71",
+      "location": "Summary"
+    },
+    "countries": {
+      "present": true,
+      "quote": "near Talerddig, Powys",
+      "location": "Summary"
+    },
+    "standards_referenced": {
+      "present": true,
+      "quote": "GI/RT7006",
+      "location": "Throughout",
+      "note": "Ranked by number of citations, ties broken by first appearance: GI/RT7006 and GM/RT2100 7 each (GM/RT2100 is also written 'GMRT2100'), GM/RT2461 5, RIS-2700-RST and GM/RT2044 4, GM/RT2045 and RIS-0386-CCS 3. The last three are cited once; EN 15227, GO/RT3356, GE/RT8040 and GC/RT5202 are also cited once and should not be penalised. ROGS (regulations) is excluded."
+    },
+    "license": {
+      "present": false,
+      "note": "The report says '© Crown copyright 2026. You may reuse this document/publication ... free of charge in any format or medium' (inside cover) but never names the Open Government Licence. OGL v3.0 is the licence for gov.uk publications; the agent should not be penalised for leaving it null."
+    }
+  }
+}

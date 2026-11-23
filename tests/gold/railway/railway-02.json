@@ -1,0 +1,109 @@
+{
+  "id": "railway-02",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Publisher PDF from the Universidad de Sevilla repository (idus.us.es)"
+  },
+  "manifest": {
+    "title": "Railway slab vs ballasted track: A comparison of track geometry degradation",
+    "authors": [
+      "C. Charoenwong",
+      "D.P. Connolly",
+      "A. Colaço",
+      "P. Alves Costa",
+      "P.K. Woodward",
+      "A. Romero",
+      "P. Galvín"
+    ],
+    "organisation": "University of Leeds",
+    "publication_year": 2023,
+    "doi": "10.1016/j.conbuildmat.2023.131121",
+    "document_type": "research article",
+    "subsystems": [
+      "infrastructure",
+      "maintenance"
+    ],
+    "rams_aspects": [
+      "maintainability"
+    ],
+    "research_method": "modelling or simulation",
+    "railway_type": "multiple",
+    "event_type": null,
+    "countries": [
+      "Portugal"
+    ],
+    "standards_referenced": null,
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "organisation": {
+      "present": true,
+      "quote": "Institute for High Speed Rail and Systems Integration, School of Civil Engineering, University of Leeds, UK",
+      "location": "First page",
+      "note": "Lead author's affiliation."
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "Vertical railway track geometry is the metric used to analyse maintenance requirements",
+      "location": "Abstract"
+    },
+    "rams_aspects": {
+      "present": true,
+      "quote": "One reason for the elevated operational costs on ballasted lines is the need for more frequent maintenance",
+      "location": "Abstract"
+    },
+    "research_method": {
+      "present": true,
+      "quote": "First a novel numerical model is presented capable of computing track geometry deterioration",
+      "location": "Abstract",
+      "note": "The model is validated against field data, but the method is modelling."
+    },
+    "railway_type": {
+      "present": true,
+      "quote": "considering typical modern intercity (200 km/h) and high speed (300 km/h) lines",
+      "location": "Abstract",
+      "note": "Both intercity and high-speed, so 'multiple'. 'high-speed' is defensible."
+    },
+    "event_type": {
+      "present": false,
+      "note": "Not about an incident."
+    },
+    "countries": {
+      "present": true,
+      "quote": "experimental field data from a railway line near the town of Carregado in Portugal",
+      "location": "Section 2.5.1",
+      "note": "Only the validation site; the study is otherwise generic."
+    },
+    "standards_referenced": {
+      "present": false,
+      "note": "No standards cited."
+    },
+    "license": {
+      "present": true,
+      "quote": "open access article under the CC BY license",
+      "location": "Licence statement on the first page"
+    }
+  }
+}

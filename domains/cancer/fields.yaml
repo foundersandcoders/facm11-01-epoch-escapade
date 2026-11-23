@@ -58,7 +58,7 @@ document_type:
 
 study_design:
   question: What is the primary design of the study?
-  description: The main study design reported by the authors.
+  description: The main study design reported by the authors. If several designs are combined, the one that produces the main findings.
   evidence: A sentence in the abstract or methods that states the design.
   type: string
   required: true
@@ -79,7 +79,7 @@ study_design:
     non-randomised trial: Interventional study without random allocation, including single-arm trials.
     case-control study: Includes test-negative designs.
     laboratory study in vitro: Cell lines, organoids or patient samples studied in the lab.
-    animal study in vivo: Experiments in animal models, alone or with in vitro work.
+    animal study in vivo: Animal experiments are the main evidence, alone or with in vitro work. A supporting animal experiment does not change the design.
     computational or secondary data analysis: New analysis of existing data, e.g. TCGA, with no new samples.
   group: content
 

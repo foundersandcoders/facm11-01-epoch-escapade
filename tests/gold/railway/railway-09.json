@@ -1,0 +1,106 @@
+{
+  "id": "railway-09",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "RAIB report PDF (GOV.UK)"
+  },
+  "manifest": {
+    "title": "Collision between a passenger train and a van at Bax level crossing, 13 July 2025",
+    "authors": null,
+    "organisation": "Rail Accident Investigation Branch",
+    "publication_year": 2026,
+    "doi": null,
+    "document_type": "accident investigation report",
+    "subsystems": [
+      "infrastructure",
+      "operation and traffic management"
+    ],
+    "rams_aspects": [
+      "safety"
+    ],
+    "research_method": "incident investigation",
+    "railway_type": "mainline",
+    "event_type": "level crossing accident",
+    "countries": [
+      "United Kingdom"
+    ],
+    "standards_referenced": [
+      "NR/L2/XNG/30020",
+      "NR/L2/XNG/001"
+    ],
+    "license": "Open Government Licence v3.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "quote": "Collision between a passenger train and a van at Bax level crossing 13 July 2025",
+      "location": "Cover"
+    },
+    "authors": {
+      "present": false,
+      "note": "Issued by RAIB; no personal authors."
+    },
+    "organisation": {
+      "present": true,
+      "quote": "Rail Accident Report",
+      "location": "Cover"
+    },
+    "publication_year": {
+      "present": true,
+      "quote": "Report 12/2026 November 2026",
+      "location": "Cover"
+    },
+    "doi": {
+      "present": false,
+      "note": "No DOI."
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "subsystems": {
+      "present": true,
+      "quote": "the signage at the crossing and the lack of road markings did not effectively guide the delivery driver",
+      "location": "Summary",
+      "note": "Crossing equipment and signs are infrastructure; crossing procedures and user guidance are operations."
+    },
+    "rams_aspects": {
+      "present": true,
+      "quote": "RAIB has made",
+      "location": "Summary",
+      "note": "An accident investigation: safety."
+    },
+    "research_method": {
+      "present": true,
+      "quote": "RAIB's investigation found",
+      "location": "Summary"
+    },
+    "railway_type": {
+      "present": true,
+      "quote": "a passenger train travelling from Ramsgate to London Victoria",
+      "location": "Summary"
+    },
+    "event_type": {
+      "present": true,
+      "quote": "collided with a stationary delivery van on Bax user worked crossing",
+      "location": "Summary",
+      "note": "'collision with an obstruction or road vehicle' is also true; 'level crossing accident' is more specific."
+    },
+    "countries": {
+      "present": true,
+      "quote": "near Teynham in Kent",
+      "location": "Summary"
+    },
+    "standards_referenced": {
+      "present": true,
+      "quote": "NR/L2/XNG/30020",
+      "location": "Throughout"
+    },
+    "license": {
+      "present": false,
+      "note": "The report says '© Crown copyright 2026. You may reuse this document/publication ... free of charge in any format or medium' (inside cover) but never names the Open Government Licence. OGL v3.0 is the licence for gov.uk publications; the agent should not be penalised for leaving it null."
+    }
+  }
+}

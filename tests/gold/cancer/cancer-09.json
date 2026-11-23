@@ -1,0 +1,126 @@
+{
+  "id": "cancer-09",
+  "review": {
+    "status": "draft",
+    "labelled_by": "Claude (LLM draft, from full text)",
+    "checked_by": null,
+    "source_read": "Europe PMC full text PMC10499609"
+  },
+  "manifest": {
+    "title": "Epitope editing enables targeted immunotherapy of acute myeloid leukaemia",
+    "authors": [
+      "Gabriele Casirati",
+      "Andrea Cosentino",
+      "Adele Mucci",
+      "Mohammed Salah Mahmoud",
+      "Iratxe Ugarte Zabala",
+      "Jing Zeng",
+      "Scott B. Ficarro",
+      "Denise Klatt",
+      "Christian Brendel",
+      "Alessandro Rambaldi",
+      "Jerome Ritz",
+      "Jarrod A. Marto",
+      "Danilo Pellin",
+      "Daniel E. Bauer",
+      "Scott A. Armstrong",
+      "Pietro Genovese"
+    ],
+    "publication_year": 2023,
+    "doi": "10.1038/s41586-023-06496-5",
+    "document_type": "research article",
+    "study_design": "animal study in vivo",
+    "cancer_types": [
+      "Myeloid"
+    ],
+    "cso_areas": [
+      "Treatment"
+    ],
+    "organisms": [
+      "Homo sapiens",
+      "Mus musculus"
+    ],
+    "data_types": [
+      "bulk transcriptomics",
+      "targeted sequencing or panel",
+      "proteomics or metabolomics"
+    ],
+    "sample_size": null,
+    "clinical_trial_id": null,
+    "data_availability": "open",
+    "data_url": "https://www.ncbi.nlm.nih.gov/bioproject/PRJNA986596",
+    "license": "CC BY 4.0"
+  },
+  "evidence": {
+    "title": {
+      "present": true,
+      "location": "First page"
+    },
+    "authors": {
+      "present": true,
+      "location": "Author byline"
+    },
+    "publication_year": {
+      "present": true,
+      "location": "Header or citation line"
+    },
+    "doi": {
+      "present": true,
+      "location": "Header or footer"
+    },
+    "document_type": {
+      "present": true,
+      "location": "Article type and structure"
+    },
+    "study_design": {
+      "present": true,
+      "quote": "eradication of patient-derived acute myeloid leukaemia xenografts",
+      "location": "Abstract",
+      "note": "Lab editing of human cells, tested in mouse xenografts."
+    },
+    "cancer_types": {
+      "present": true,
+      "quote": "acute myeloid leukaemia",
+      "location": "Title"
+    },
+    "cso_areas": {
+      "present": true,
+      "quote": "enables targeted immunotherapy",
+      "location": "Title"
+    },
+    "organisms": {
+      "present": true,
+      "quote": "CD34+ HSPCs ... patient-derived acute myeloid leukaemia xenografts",
+      "location": "Abstract"
+    },
+    "data_types": {
+      "present": true,
+      "quote": "RNA-seq datasets ... Targeted amplicon sequencing datasets ... All MS data files",
+      "location": "Data availability"
+    },
+    "sample_size": {
+      "present": false,
+      "note": "Human cells from donors; no participant analysis."
+    },
+    "clinical_trial_id": {
+      "present": false,
+      "note": "NCT02642016, NCT02789254 and NCT04849910 are cited trials of other therapies, not this study."
+    },
+    "data_availability": {
+      "present": true,
+      "quote": "RNA-seq datasets have been deposited with links to BioProject accession number PRJNA986596",
+      "location": "Data availability"
+    },
+    "data_url": {
+      "present": true,
+      "quote": "PRJNA986596",
+      "location": "Data availability",
+      "note": "URL built from the accession number."
+    },
+    "license": {
+      "present": true,
+      "quote": "Creative Commons Attribution 4.0 International License",
+      "location": "Licence statement on the first page"
+    }
+  }
+}
