@@ -1,6 +1,7 @@
 """The gold set must stay consistent with the domain packs (format in tests/gold/README.md)."""
 
 import json
+import re
 from pathlib import Path
 
 import jsonschema
@@ -36,8 +37,6 @@ def test_label_is_well_formed(path):
 
     assert label["id"] == path.stem
     assert label["review"]["status"] in ("draft", "checked")
-    if label["review"]["status"] == "checked":
-        assert label["review"]["checked_by"]
 
     manifest = label["manifest"]
     assert set(manifest) == {f.name for f in fields}, "manifest must list every field"
@@ -51,6 +50,40 @@ def test_label_is_well_formed(path):
             assert ev.get("location"), f"{name}: present values need a location"
         else:
             assert ev.get("note"), f"{name}: absent values need a note"
+
+
+# Names that mean the reviewer was not a person.
+NOT_A_PERSON = re.compile(
+    r"claude|llm|gpt|gemini|copilot|\bai\b|\bbot\b|model|assistant|automat", re.IGNORECASE
+)
+
+
+@pytest.mark.parametrize("path", LABELS, ids=label_id)
+def test_review_record_is_consistent(path):
+    review = json.loads(path.read_text())["review"]
+    checked_by = (review.get("checked_by") or "").strip()
+
+    if review["status"] == "draft":
+        assert not checked_by, "a draft must not name a reviewer; set status to 'checked'"
+        return
+
+    assert checked_by, "a checked label must name the person who checked it"
+    assert not NOT_A_PERSON.search(checked_by), (
+        f"checked_by {checked_by!r} is not a person; the second check must be done by a human"
+    )
+    assert checked_by.casefold() != (review.get("labelled_by") or "").strip().casefold(), (
+        "the reviewer must be a different person from the labeller"
+    )
+
+
+@pytest.mark.parametrize("path", LABELS, ids=label_id)
+def test_label_has_been_checked_by_a_human(path):
+    # Draft labels are allowed while the gold set is being reviewed, but they are
+    # reported as expected failures so the remaining work stays visible.
+    # To block merging until every label is checked, replace pytest.xfail with pytest.fail.
+    review = json.loads(path.read_text())["review"]
+    if review["status"] != "checked":
+        pytest.xfail("draft: awaiting human review")
 
 
 @pytest.mark.parametrize(("domain", "doc_id"), [("cancer", "cancer-01"), ("railway", "railway-03")])

@@ -119,8 +119,9 @@
     },
     "license": {
       "present": true,
-      "quote": "open access article under the terms of the http://creativecommons.org/licenses/by/4.0/ License",
-      "location": "Licence statement on the first page"
+      "quote": "This is an open access article under the terms of the Creative Commons Attribution License",
+      "location": "Licence statement, page 2",
+      "note": "The visible text gives no version. '4.0' comes from the hyperlink behind 'Creative Commons Attribution' (http://creativecommons.org/licenses/by/4.0/), which plain text extraction does not show. An agent answering 'CC BY 4.0' or 'other' from the text alone should not be penalised. The earlier quote was copied from the Europe PMC rendering, which shows the link URL as text."
     }
   }
 }

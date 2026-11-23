@@ -35,7 +35,7 @@
       "patient-reported outcomes"
     ],
     "sample_size": null,
-    "clinical_trial_id": "INPLASY2022110053",
+    "clinical_trial_id": null,
     "data_availability": "open",
     "data_url": null,
     "license": "CC BY 4.0"
@@ -93,10 +93,8 @@
       "note": "Review: participants per included review range from 214 to 5761; no single total."
     },
     "clinical_trial_id": {
-      "present": true,
-      "quote": "Systematic review registration https://inplasy.com/inplasy-2022-11-0053/, identifier INPLASY2022110053",
-      "location": "Abstract",
-      "note": "A review registration, not a trial. Reviewer: confirm that the field should hold it."
+      "present": false,
+      "note": "A review, not a trial. It is registered with INPLASY (INPLASY2022110053), which is a review registration and does not belong in this field."
     },
     "data_availability": {
       "present": true,

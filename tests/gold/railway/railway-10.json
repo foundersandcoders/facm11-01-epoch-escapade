@@ -97,10 +97,8 @@
       "location": "Throughout"
     },
     "license": {
-      "present": true,
-      "quote": "You may reuse this document/publication ... free of charge in any format or medium",
-      "location": "Inside cover",
-      "note": "As railway-08."
+      "present": false,
+      "note": "The report says '© Crown copyright 2026. You may reuse this document/publication ... free of charge in any format or medium' (inside cover) but never names the Open Government Licence. OGL v3.0 is the licence for gov.uk publications; the agent should not be penalised for leaving it null."
     }
   }
 }

@@ -29,12 +29,12 @@
     ],
     "standards_referenced": [
       "GI/RT7006",
+      "GM/RT2100",
       "GM/RT2461",
       "RIS-2700-RST",
       "GM/RT2044",
       "GM/RT2045",
       "RIS-0386-CCS",
-      "GM/RT2100",
       "GK/RT0064",
       "NR/L3/TRK/3510",
       "EN 12663"
@@ -107,13 +107,11 @@
       "present": true,
       "quote": "GI/RT7006",
       "location": "Throughout",
-      "note": "The 10 most cited, by frequency. EN 15227, GO/RT3356 and GE/RT8040 are also cited once each. ROGS (regulations) is excluded."
+      "note": "Ranked by number of citations, ties broken by first appearance: GI/RT7006 and GM/RT2100 7 each (GM/RT2100 is also written 'GMRT2100'), GM/RT2461 5, RIS-2700-RST and GM/RT2044 4, GM/RT2045 and RIS-0386-CCS 3. The last three are cited once; EN 15227, GO/RT3356, GE/RT8040 and GC/RT5202 are also cited once and should not be penalised. ROGS (regulations) is excluded."
     },
     "license": {
-      "present": true,
-      "quote": "You may reuse this document/publication ... free of charge in any format or medium",
-      "location": "Inside cover",
-      "note": "The terms match OGL v3.0, but the document doesn't name the licence."
+      "present": false,
+      "note": "The report says '© Crown copyright 2026. You may reuse this document/publication ... free of charge in any format or medium' (inside cover) but never names the Open Government Licence. OGL v3.0 is the licence for gov.uk publications; the agent should not be penalised for leaving it null."
     }
   }
 }

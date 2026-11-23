@@ -70,7 +70,7 @@
     "data_types": [
       "clinical records or registry data"
     ],
-    "sample_size": 28388149,
+    "sample_size": 377194,
     "clinical_trial_id": null,
     "data_availability": "not available",
     "data_url": null,
@@ -126,9 +126,9 @@
     },
     "sample_size": {
       "present": true,
-      "quote": "The cancer cohort comprised 377 194 individuals ... The control population consisted of 28 010 955 individuals",
+      "quote": "The cancer cohort comprised 377 194 individuals",
       "location": "Abstract, Findings",
-      "note": "377,194 + 28,010,955. Reviewer: decide whether only the cancer cohort should count."
+      "note": "The study population is the cancer cohort; the 28,010,955-person general population is a comparison group and is not counted."
     },
     "clinical_trial_id": {
       "present": false,

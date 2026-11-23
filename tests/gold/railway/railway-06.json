@@ -31,8 +31,7 @@
     "railway_type": "mainline",
     "event_type": null,
     "countries": [
-      "Finland",
-      "Germany"
+      "Finland"
     ],
     "standards_referenced": null,
     "license": "CC BY 4.0"
@@ -94,7 +93,7 @@
       "present": true,
       "quote": "Sääksjärvi, Finland, where the system prototype was being tested",
       "location": "Methods",
-      "note": "Finland: field test. Germany: the DLR driving simulator (inferred from affiliation). Reviewer: check."
+      "note": "The simulator study ran at the DLR in Braunschweig, Germany, but a simulator is not a studied railway, so Germany is not listed."
     },
     "standards_referenced": {
       "present": false,

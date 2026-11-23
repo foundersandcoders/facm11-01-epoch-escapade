@@ -73,3 +73,11 @@ For each field, open the document at `location` and check:
    it is settled.
 
 When every field is done, set `review.status` to `checked` and `checked_by` to your name.
+
+The tests enforce this:
+
+- A `checked` label must name a person in `checked_by`, not an LLM or tool (e.g. "Claude"),
+  and that person must be different from `labelled_by`.
+- A `draft` label must have `checked_by: null`.
+- Each draft label is reported as an expected failure ("awaiting human review"), so
+  `pytest -rx` lists the labels still to check.
