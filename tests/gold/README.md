@@ -1,6 +1,6 @@
 # Gold set
 
-The documents and expected manifests used to evaluate the agent (issue #6). The fields
+The documents and expected manifests used to evaluate the agent (issue #7). The fields
 are defined in `domains/<domain>/fields.yaml`.
 
 ```

@@ -1,5 +1,5 @@
 # Example field specs: a reference for writing domain packs, used by the tests.
-# Not a real domain. The cancer (#4) and railway (#5) fields are agreed with their owners.
+# Not a real domain. The cancer (#5) and railway (#6) fields are agreed with their owners.
 
 title:
   question: What is the title of the document?

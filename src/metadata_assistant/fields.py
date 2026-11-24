@@ -3,8 +3,8 @@
 Each domain pack describes its manifest fields once, in ``fields.yaml``. Every other view
 of a field is generated from that one file, so they cannot drift apart:
 
-* ``manifest_json_schema()`` gives the JSON Schema the validator checks (C1, #14).
-* ``render_field_instructions()`` gives the field list put in the extraction prompt (B6, #13).
+* ``manifest_json_schema()`` gives the JSON Schema the validator checks (C1, #15).
+* ``render_field_instructions()`` gives the field list put in the extraction prompt (B6, #14).
 
 A field spec looks like this::
 
@@ -64,7 +64,7 @@ class FieldSpec:
     evidence: str
     type: str
     required: bool
-    group: str | None = None  # label for reporting results by group (#19); no effect on checks
+    group: str | None = None  # label for reporting results by group (#20); no effect on checks
     options: tuple[str, ...] = ()
     option_descriptions: dict[str, str] = field(default_factory=dict)
     min_items: int | None = None

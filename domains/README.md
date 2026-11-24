@@ -14,7 +14,7 @@ The manifest's JSON Schema and the per-field part of the prompt are **generated*
 `fields.yaml` (`metadata_assistant.fields`), so a field is defined once and the validator
 and the prompt cannot disagree.
 
-Packs: `cancer/` (issue #4) and `railway/` (issue #5), both v0 drafts awaiting sign-off by
+Packs: `cancer/` (issue #5) and `railway/` (issue #6), both v0 drafts awaiting sign-off by
 their domain owners. Each has an `example_manifest.json` that CI validates against the
 generated schema. `_example/` is a reference pack used by the tests; it is not a real domain.
 
@@ -43,7 +43,7 @@ study_type:
 | `evidence` | yes | What in the document counts as evidence for a value |
 | `type` | yes | `string`, `url`, `doi` (bare, e.g. `10.1000/xyz`), `year`, `date` (YYYY-MM-DD), `integer`, `number`, `boolean` or `list[string]` |
 | `required` | yes | `true` if the manifest is incomplete without it. Optional fields are `null` when the document does not establish them |
-| `group` | no | `identification`, `content`, `provenance` or `access`. Only a label for reporting evaluation results by group (#19); it does not affect extraction or validation |
+| `group` | no | `identification`, `content`, `provenance` or `access`. Only a label for reporting evaluation results by group (#20); it does not affect extraction or validation |
 | `options` | no | Allowed values, for `string` and `list[string]` |
 | `option_descriptions` | no | Short explanations for options that could be misread |
 | `min_items`, `max_items` | no | Bounds on the number of items in a `list[string]` |
@@ -52,7 +52,7 @@ study_type:
 Differences from MOLE:
 
 - **No coercion.** MOLE casts wrong types and snaps invalid answers to the nearest option.
-  Here a wrong value is a validation error that goes back to the agent (#16), and ends in
+  Here a wrong value is a validation error that goes back to the agent (#17), and ends in
   `needs_review` if it is still wrong.
 - **`required` is explicit** instead of being implied by `answer_min = 0`.
 - **Every field states its evidence**, because the manifest reports evidence for each value.
