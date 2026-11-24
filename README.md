@@ -39,17 +39,22 @@ Never commit `.env`. Tests do not need a key.
 ## Run
 
 ```bash
-metadata-assistant extract path/to/document.txt
+metadata-assistant extract path/to/document.pdf [--domain cancer|railway]
 ```
 
-For now this runs the agent loop on a plain-text file and prints the metadata it finds. PDF
-support, validation gates and the JSON manifest arrive with the week-2 and week-3 issues.
+The request and document gates run first; a file that fails either one is rejected with a
+reason code and exit status 2, before any API call. The agent then reads the document page by
+page through two tools, `read_pages` and `search_document`, and prints the metadata it finds
+with page numbers. The domain prompt, confidentiality gate and JSON manifest arrive with the
+remaining week-2 and week-3 issues.
 
 | Setting | Environment variable | Default |
 | --- | --- | --- |
 | Model | `METADATA_ASSISTANT_MODEL` | `claude-sonnet-4-6` |
 | Max tokens per reply | `METADATA_ASSISTANT_MAX_TOKENS` | `16384` |
 | Max turns | `METADATA_ASSISTANT_MAX_TURNS` | `10` |
+| Max document size (MB) | `METADATA_ASSISTANT_MAX_FILE_MB` | `50` |
+| Max PDF pages | `METADATA_ASSISTANT_MAX_PAGES` | `200` |
 
 ## Everyday commands
 
@@ -67,8 +72,9 @@ CI runs the lint, the format check and the tests on every pull request.
 ```
 src/metadata_assistant/   the Python package
   agent.py                the agent loop (client is passed in; nothing runs on import)
-  tools.py                tool registry and structured tool results
-  gates.py                pre-flight gates run before the LLM (request gate so far)
+  tools.py                tool registry; the read_pages and search_document tools
+  document.py             document loader: text per page, from PDF or plain text
+  gates.py                pre-flight gates run before the LLM (request and document gates)
   config.py               model and limits
   cli.py                  the `metadata-assistant` command
 tests/                    unit tests (no API key needed)
