@@ -8,19 +8,22 @@ Gates, in the order they run:
 1. Request validation (#9): ``check_request``. Does the request make sense?
 2. Document validation (#10): ``check_document``. Is the file intact, readable and small
    enough?
-3. Confidentiality (#12): may the LLM see it? (not yet implemented)
+3. Confidentiality (#12): ``check_confidentiality``. May the LLM see it? Enforces the
+   policy table in ``policy.py`` (ADR 0001).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from pathlib import Path
+from typing import Any
 
 import pypdf
 
 from metadata_assistant.config import DocumentLimits
-from metadata_assistant.document import quiet_pypdf
+from metadata_assistant.document import Document, quiet_pypdf
+from metadata_assistant.policy import POLICY, Classification, find_markings
 
 # File types the pipeline accepts, by extension. Content checks (does a .pdf really hold a
 # PDF?) belong to the document gate (#10). Data files such as BAM are out of scope (ADR 0001).
@@ -44,6 +47,11 @@ class ReasonCode(StrEnum):
     TOO_MANY_PAGES = "too_many_pages"
     INVALID_TEXT_ENCODING = "invalid_text_encoding"
     NO_TEXT = "no_text"
+    # confidentiality gate (#12)
+    MISSING_CLASSIFICATION = "missing_classification"
+    UNKNOWN_CLASSIFICATION = "unknown_classification"
+    CLASSIFICATION_NOT_ALLOWED = "classification_not_allowed"
+    MARKING_CONTRADICTS_DECLARATION = "marking_contradicts_declaration"
 
 
 PDF_SIGNATURE = b"%PDF-"
@@ -59,14 +67,16 @@ class GateResult:
     passed: bool
     reason: ReasonCode | None = None
     message: str = ""
+    # Facts behind the decision, for the audit trace (#19). Not used to decide anything.
+    details: dict[str, Any] = field(default_factory=dict, compare=False)
 
     @classmethod
-    def ok(cls, gate: str) -> GateResult:
-        return cls(gate=gate, passed=True)
+    def ok(cls, gate: str, **details: Any) -> GateResult:
+        return cls(gate=gate, passed=True, details=details)
 
     @classmethod
-    def fail(cls, gate: str, reason: ReasonCode, message: str) -> GateResult:
-        return cls(gate=gate, passed=False, reason=reason, message=message)
+    def fail(cls, gate: str, reason: ReasonCode, message: str, **details: Any) -> GateResult:
+        return cls(gate=gate, passed=False, reason=reason, message=message, details=details)
 
 
 def supported_domains(domains_dir: Path = DOMAINS_DIR) -> frozenset[str]:
@@ -216,3 +226,58 @@ def _check_text(gate: str, path: Path, head: bytes) -> GateResult:
     if len("".join(text.split())) < MIN_TEXT_CHARS:
         return GateResult.fail(gate, ReasonCode.NO_TEXT, f"{path.name} has almost no text")
     return GateResult.ok(gate)
+
+
+def check_confidentiality(declared: str | None, document: Document) -> GateResult:
+    """Gate 3: the user's declared classification allows the run, and nothing in the text
+    contradicts it. Fails closed: no declaration, an unknown level, or any level other than
+    ``public`` blocks the run (ADR 0001).
+
+    On success, ``details`` says what the LLM may see and which tools are enabled.
+    """
+    gate = "confidentiality"
+    markings = find_markings(document.pages)
+    facts: dict[str, Any] = {
+        "declared": declared,
+        "markings": [{"page": m.page, "text": m.text, "implies": str(m.implies)} for m in markings],
+    }
+
+    if declared is None or not declared.strip():
+        return GateResult.fail(
+            gate,
+            ReasonCode.MISSING_CLASSIFICATION,
+            "no classification declared; pass --classification "
+            f"({', '.join(c.value for c in Classification)})",
+            **facts,
+        )
+    try:
+        level = Classification(declared.strip().lower())
+    except ValueError:
+        return GateResult.fail(
+            gate,
+            ReasonCode.UNKNOWN_CLASSIFICATION,
+            f"unknown classification '{declared}' "
+            f"(known: {', '.join(c.value for c in Classification)})",
+            **facts,
+        )
+    facts["level"] = str(level)
+
+    policy = POLICY[level]
+    if not policy.allowed:
+        return GateResult.fail(
+            gate,
+            ReasonCode.CLASSIFICATION_NOT_ALLOWED,
+            f"documents classified '{level}' may not be sent to the LLM (ADR 0001)",
+            **facts,
+        )
+    if markings:
+        shown = "; ".join(f"page {m.page}: '{m.text}'" for m in markings[:3])
+        more = f" and {len(markings) - 3} more" if len(markings) > 3 else ""
+        return GateResult.fail(
+            gate,
+            ReasonCode.MARKING_CONTRADICTS_DECLARATION,
+            f"declared '{level}' but the document is marked: {shown}{more}",
+            **facts,
+        )
+
+    return GateResult.ok(gate, **facts, llm_sees=policy.llm_sees, tools=sorted(policy.tools))
