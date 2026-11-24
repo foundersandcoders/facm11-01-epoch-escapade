@@ -9,8 +9,8 @@ import sys
 from pathlib import Path
 
 from metadata_assistant.agent import AgentError, run_agent
-from metadata_assistant.config import AgentConfig
-from metadata_assistant.gates import check_request
+from metadata_assistant.config import AgentConfig, DocumentLimits
+from metadata_assistant.gates import check_document, check_request
 from metadata_assistant.tools import ToolRegistry, make_read_file_tool
 
 # Placeholder until the extraction skill (issue #14) builds the prompt from a domain pack.
@@ -45,10 +45,14 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     document: Path = args.path
-    gate = check_request(document, args.domain)
-    if not gate.passed:
-        print(f"error [{gate.reason}]: {gate.message}", file=sys.stderr)
-        return 2
+    for gate in (
+        lambda: check_request(document, args.domain),
+        lambda: check_document(document, DocumentLimits.from_env()),
+    ):
+        result = gate()
+        if not result.passed:
+            print(f"error [{result.reason}]: {result.message}", file=sys.stderr)
+            return 2
     if not os.environ.get("ANTHROPIC_API_KEY"):
         print("error: ANTHROPIC_API_KEY is not set (see README, Setup)", file=sys.stderr)
         return 2

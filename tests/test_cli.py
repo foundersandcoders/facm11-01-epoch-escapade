@@ -53,7 +53,7 @@ def test_unsupported_domain_exits_with_code_2(tmp_path, capsys):
 def test_missing_api_key_exits_with_code_2(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     document = tmp_path / "paper.txt"
-    document.write_text("text")
+    document.write_text("A readable abstract about railway signalling. " * 5)
 
     code = cli.main(["extract", str(document)])
 
@@ -70,3 +70,14 @@ def test_config_reads_overrides_from_the_environment(monkeypatch):
     assert config.model == "another-model"
     assert config.max_turns == 4
     assert config.max_tokens == 16384
+
+
+def test_document_gate_runs_before_the_api_key_check(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    document = tmp_path / "scan.pdf"
+    document.write_bytes(b"%PDF-1.7\n" + b"\x00" * 100)
+
+    code = cli.main(["extract", str(document)])
+
+    assert code == 2
+    assert "corrupted" in capsys.readouterr().err

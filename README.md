@@ -50,6 +50,8 @@ support, validation gates and the JSON manifest arrive with the week-2 and week-
 | Model | `METADATA_ASSISTANT_MODEL` | `claude-sonnet-4-6` |
 | Max tokens per reply | `METADATA_ASSISTANT_MAX_TOKENS` | `16384` |
 | Max turns | `METADATA_ASSISTANT_MAX_TURNS` | `10` |
+| Max document size (MB) | `METADATA_ASSISTANT_MAX_FILE_MB` | `50` |
+| Max PDF pages | `METADATA_ASSISTANT_MAX_PAGES` | `200` |
 
 ## Everyday commands
 
@@ -68,7 +70,7 @@ CI runs the lint, the format check and the tests on every pull request.
 src/metadata_assistant/   the Python package
   agent.py                the agent loop (client is passed in; nothing runs on import)
   tools.py                tool registry and structured tool results
-  gates.py                pre-flight gates run before the LLM (request gate so far)
+  gates.py                pre-flight gates run before the LLM (request and document gates)
   config.py               model and limits
   cli.py                  the `metadata-assistant` command
 tests/                    unit tests (no API key needed)
