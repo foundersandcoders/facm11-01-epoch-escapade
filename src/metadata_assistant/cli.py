@@ -13,7 +13,7 @@ from metadata_assistant.config import AgentConfig
 from metadata_assistant.gates import check_request
 from metadata_assistant.tools import ToolRegistry, make_read_file_tool
 
-# Placeholder until the extraction skill (issue #13) builds the prompt from a domain pack.
+# Placeholder until the extraction skill (issue #14) builds the prompt from a domain pack.
 SYSTEM_PROMPT = (
     "You are a metadata assistant. Read the document with the read_file tool, then list the "
     "metadata you can find in it (for example title, authors, date and document type). "

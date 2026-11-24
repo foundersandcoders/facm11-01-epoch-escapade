@@ -8,20 +8,20 @@ Two domains are supported initially: **cancer research** and the **railway indus
 The design rule is simple: the LLM interprets and extracts; Python checks. File validation,
 schema validation, mandatory fields and allowed values are all deterministic code that can be
 tested without an API key. The full requirements are in
-[issue #1](https://github.com/msarkis-icr/metadata-assistant/issues/1).
+[issue #2](https://github.com/foundersandcoders/facm11-01-epoch-escapade/issues/2).
 
 ## Status
 
 Week 1 of a 4-week proof of concept. The repository is scaffolded; the pipeline stages are
-tracked as sub-issues of #1 and grouped into one milestone per week.
+tracked as sub-issues of #2 and grouped into one milestone per week.
 
 ## Setup
 
 Requires Python 3.11 or newer.
 
 ```bash
-git clone git@github.com:msarkis-icr/metadata-assistant.git
-cd metadata-assistant
+git clone git@github.com:foundersandcoders/facm11-01-epoch-escapade.git
+cd facm11-01-epoch-escapade
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
@@ -85,5 +85,10 @@ domains/                  one folder per domain: taxonomy, manifest schema, prom
 
 ## Data policy
 
-Interim rule until the decision record in issue #7 is merged: use **public documents and public datasets only** in this proof of concept. Do not put patient
-data, unpublished results or confidential documents in this repository or send them to the LLM.
+Approved in [ADR 0001](docs/adr/0001-data-policy.md): use **public documents only** in this
+proof of concept, sent to the Anthropic API. Unpublished, confidential or personal material
+and data files (BAM, FASTA, BED, POD5) are out of scope. Do not put any of them in this
+repository or send them to the LLM.
+
+Issues were moved here from `msarkis-icr/metadata-assistant` with numbers shifted by one
+(old #7 is #8 here). Commit messages from before the move use the old numbers.

@@ -64,7 +64,7 @@ class ToolRegistry:
 def make_read_file_tool(allowed_path: Path, max_chars: int = MAX_READ_CHARS) -> Tool:
     """A ``read_file`` tool confined to one file.
 
-    Temporary: issue #10 replaces it with page-aware ``read_pages`` / ``search_document``.
+    Temporary: issue #11 replaces it with page-aware ``read_pages`` / ``search_document``.
     The agent can read only the file the user passed in, and never more than ``max_chars``
     characters, so a huge file cannot fill the model's context.
     """

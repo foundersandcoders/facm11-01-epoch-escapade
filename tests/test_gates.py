@@ -1,4 +1,4 @@
-"""Request validation gate (#8): every failure has a named reason code."""
+"""Request validation gate (#9): every failure has a named reason code."""
 
 import os
 

@@ -34,7 +34,7 @@ class AgentResult:
 
 
 def print_event(event: Event) -> None:
-    """Default event handler: a readable line per event. Issue #18 adds a JSONL trace."""
+    """Default event handler: a readable line per event. Issue #19 adds a JSONL trace."""
     kind = event["type"]
     if kind == "turn_start":
         print(f"\n--- Turn {event['turn']} ---")

@@ -1,13 +1,13 @@
 """Pre-flight gates: plain Python checks that run before the LLM sees anything.
 
 Each gate returns a ``GateResult``. A failed result carries a named reason code, so callers,
-tests and the audit trace (#18) can tell failures apart without parsing messages.
+tests and the audit trace (#19) can tell failures apart without parsing messages.
 
 Gates, in the order they run:
 
-1. Request validation (#8): ``check_request``. Does the request make sense?
-2. Document validation (#9): is the file intact and readable? (not yet implemented)
-3. Confidentiality (#11): may the LLM see it? (not yet implemented)
+1. Request validation (#9): ``check_request``. Does the request make sense?
+2. Document validation (#10): is the file intact and readable? (not yet implemented)
+3. Confidentiality (#12): may the LLM see it? (not yet implemented)
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from enum import StrEnum
 from pathlib import Path
 
 # File types the pipeline accepts, by extension. Content checks (does a .pdf really hold a
-# PDF?) belong to the document gate (#9). Data files such as BAM are out of scope (ADR 0001).
+# PDF?) belong to the document gate (#10). Data files such as BAM are out of scope (ADR 0001).
 ALLOWED_SUFFIXES = frozenset({".pdf", ".txt"})
 
 DOMAINS_DIR = Path(__file__).resolve().parents[2] / "domains"
@@ -71,7 +71,7 @@ def check_request(
     """Gate 1: the file exists, is a regular file of an allowed type, and the requested
     domain, if any, is supported. Returns the first failure found.
 
-    ``domain=None`` means the user did not name one; the domain router (#12) decides later.
+    ``domain=None`` means the user did not name one; the domain router (#13) decides later.
     """
     gate = "request"
 
