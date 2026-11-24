@@ -13,9 +13,6 @@ Gates, in the order they run:
 
 from __future__ import annotations
 
-import logging
-from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
@@ -23,6 +20,7 @@ from pathlib import Path
 import pypdf
 
 from metadata_assistant.config import DocumentLimits
+from metadata_assistant.document import quiet_pypdf
 
 # File types the pipeline accepts, by extension. Content checks (does a .pdf really hold a
 # PDF?) belong to the document gate (#10). Data files such as BAM are out of scope (ADR 0001).
@@ -170,7 +168,7 @@ def _check_pdf(gate: str, path: Path, head: bytes, limits: DocumentLimits) -> Ga
         )
 
     try:
-        with _quiet_pypdf():
+        with quiet_pypdf():
             reader = pypdf.PdfReader(path)
             if reader.is_encrypted and not reader.decrypt(""):
                 # An empty user password only restricts permissions; the text is readable.
@@ -218,15 +216,3 @@ def _check_text(gate: str, path: Path, head: bytes) -> GateResult:
     if len("".join(text.split())) < MIN_TEXT_CHARS:
         return GateResult.fail(gate, ReasonCode.NO_TEXT, f"{path.name} has almost no text")
     return GateResult.ok(gate)
-
-
-@contextmanager
-def _quiet_pypdf() -> Iterator[None]:
-    """pypdf logs font warnings while extracting text; they are noise for a gate."""
-    logger = logging.getLogger("pypdf")
-    level = logger.level
-    logger.setLevel(logging.ERROR)
-    try:
-        yield
-    finally:
-        logger.setLevel(level)

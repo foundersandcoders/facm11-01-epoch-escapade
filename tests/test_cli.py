@@ -3,6 +3,7 @@ import sys
 
 from metadata_assistant import cli
 from metadata_assistant.config import AgentConfig
+from metadata_assistant.document import Document
 
 
 def test_package_imports_without_an_api_key(monkeypatch):
@@ -10,15 +11,21 @@ def test_package_imports_without_an_api_key(monkeypatch):
     for name in [m for m in sys.modules if m.startswith("metadata_assistant")]:
         monkeypatch.delitem(sys.modules, name)
 
-    for module in ("agent", "tools", "config", "cli"):
+    for module in ("agent", "tools", "config", "cli", "document", "gates"):
         importlib.import_module(f"metadata_assistant.{module}")
 
 
-def test_agent_has_no_shell_or_write_tools(tmp_path):
-    document = tmp_path / "paper.txt"
-    document.write_text("text")
+def test_agent_has_only_the_document_tools(tmp_path):
+    document = Document(path=tmp_path / "paper.txt", pages=("text",))
 
-    assert cli.build_registry(document).names() == ["read_file"]
+    assert cli.build_registry(document).names() == ["read_pages", "search_document"]
+
+
+def test_no_tool_accepts_a_file_path(tmp_path):
+    document = Document(path=tmp_path / "paper.txt", pages=("text",))
+
+    for schema in cli.build_registry(document).schemas():
+        assert "path" not in schema["input_schema"]["properties"]
 
 
 def test_missing_file_exits_with_code_2(tmp_path, capsys):
