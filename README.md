@@ -68,6 +68,7 @@ CI runs the lint, the format check and the tests on every pull request.
 src/metadata_assistant/   the Python package
   agent.py                the agent loop (client is passed in; nothing runs on import)
   tools.py                tool registry and structured tool results
+  gates.py                pre-flight gates run before the LLM (request gate so far)
   config.py               model and limits
   cli.py                  the `metadata-assistant` command
 tests/                    unit tests (no API key needed)

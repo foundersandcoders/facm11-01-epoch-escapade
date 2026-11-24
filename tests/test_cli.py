@@ -25,7 +25,29 @@ def test_missing_file_exits_with_code_2(tmp_path, capsys):
     code = cli.main(["extract", str(tmp_path / "nope.txt")])
 
     assert code == 2
-    assert "does not exist" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "file_not_found" in err
+    assert "does not exist" in err
+
+
+def test_unsupported_file_type_exits_with_code_2(tmp_path, capsys):
+    document = tmp_path / "reads.bam"
+    document.write_bytes(b"data")
+
+    code = cli.main(["extract", str(document)])
+
+    assert code == 2
+    assert "unsupported_file_type" in capsys.readouterr().err
+
+
+def test_unsupported_domain_exits_with_code_2(tmp_path, capsys):
+    document = tmp_path / "paper.txt"
+    document.write_text("text")
+
+    code = cli.main(["extract", str(document), "--domain", "genomics"])
+
+    assert code == 2
+    assert "unsupported_domain" in capsys.readouterr().err
 
 
 def test_missing_api_key_exits_with_code_2(tmp_path, monkeypatch, capsys):

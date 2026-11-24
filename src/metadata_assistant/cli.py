@@ -10,6 +10,7 @@ from pathlib import Path
 
 from metadata_assistant.agent import AgentError, run_agent
 from metadata_assistant.config import AgentConfig
+from metadata_assistant.gates import check_request
 from metadata_assistant.tools import ToolRegistry, make_read_file_tool
 
 # Placeholder until the extraction skill (issue #13) builds the prompt from a domain pack.
@@ -33,6 +34,10 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     extract = commands.add_parser("extract", help="Extract metadata from one document")
     extract.add_argument("path", type=Path, help="Path to the document")
+    extract.add_argument(
+        "--domain",
+        help="Domain pack to use (e.g. cancer, railway). Optional; checked by the request gate",
+    )
     return parser
 
 
@@ -40,8 +45,9 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
 
     document: Path = args.path
-    if not document.is_file():
-        print(f"error: {document} does not exist or is not a file", file=sys.stderr)
+    gate = check_request(document, args.domain)
+    if not gate.passed:
+        print(f"error [{gate.reason}]: {gate.message}", file=sys.stderr)
         return 2
     if not os.environ.get("ANTHROPIC_API_KEY"):
         print("error: ANTHROPIC_API_KEY is not set (see README, Setup)", file=sys.stderr)
