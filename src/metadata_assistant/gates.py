@@ -23,7 +23,14 @@ import pypdf
 
 from metadata_assistant.config import DocumentLimits
 from metadata_assistant.document import Document, quiet_pypdf
-from metadata_assistant.policy import POLICY, Classification, find_markings
+from metadata_assistant.policy import (
+    EVIDENCE_PAGES,
+    POLICY,
+    Classification,
+    Marking,
+    find_markings,
+    find_publication_evidence,
+)
 
 # File types the pipeline accepts, by extension. Content checks (does a .pdf really hold a
 # PDF?) belong to the document gate (#10). Data files such as BAM are out of scope (ADR 0001).
@@ -229,11 +236,16 @@ def _check_text(gate: str, path: Path, head: bytes) -> GateResult:
 
 
 def check_confidentiality(declared: str | None, document: Document) -> GateResult:
-    """Gate 3: the user's declared classification allows the run, and nothing in the text
-    contradicts it. Fails closed: no declaration, an unknown level, or any level other than
-    ``public`` blocks the run (ADR 0001).
+    """Gate 3: the document's classification allows the run, and nothing in the text
+    contradicts it.
 
-    On success, ``details`` says what the LLM may see and which tools are enabled.
+    The classification is the user's declaration or, when there is none, ``public`` inferred
+    from evidence of publication on the first pages (ADR 0002). Fails closed: no declaration
+    and no evidence, an unknown level, any level other than ``public``, or any
+    confidentiality marking blocks the run (ADR 0001).
+
+    On success, ``details`` says where the classification came from, what the LLM may see
+    and which tools are enabled.
     """
     gate = "confidentiality"
     markings = find_markings(document.pages)
@@ -243,21 +255,16 @@ def check_confidentiality(declared: str | None, document: Document) -> GateResul
     }
 
     if declared is None or not declared.strip():
-        return GateResult.fail(
-            gate,
-            ReasonCode.MISSING_CLASSIFICATION,
-            "no classification declared; pass --classification "
-            f"({', '.join(c.value for c in Classification)})",
-            **facts,
-        )
+        return _infer_public(gate, document, markings, facts)
+
+    facts["source"] = "declared"
     try:
         level = Classification(declared.strip().lower())
     except ValueError:
         return GateResult.fail(
             gate,
             ReasonCode.UNKNOWN_CLASSIFICATION,
-            f"unknown classification '{declared}' "
-            f"(known: {', '.join(c.value for c in Classification)})",
+            f"unknown classification '{declared}' (known: {_LEVELS})",
             **facts,
         )
     facts["level"] = str(level)
@@ -271,13 +278,46 @@ def check_confidentiality(declared: str | None, document: Document) -> GateResul
             **facts,
         )
     if markings:
-        shown = "; ".join(f"page {m.page}: '{m.text}'" for m in markings[:3])
-        more = f" and {len(markings) - 3} more" if len(markings) > 3 else ""
+        return _marked(gate, f"declared '{level}'", markings, facts)
+
+    return GateResult.ok(gate, **facts, llm_sees=policy.llm_sees, tools=sorted(policy.tools))
+
+
+_LEVELS = ", ".join(c.value for c in Classification)
+
+
+def _infer_public(
+    gate: str, document: Document, markings: list[Marking], facts: dict[str, Any]
+) -> GateResult:
+    """No declaration: the document counts as public only with evidence of publication on
+    its first pages and no marking anywhere (ADR 0002)."""
+    if markings:
+        return _marked(gate, "no classification declared", markings, facts)
+
+    evidence = find_publication_evidence(document.pages)
+    facts["evidence"] = [{"page": e.page, "kind": e.kind, "text": e.text} for e in evidence]
+    if not evidence:
         return GateResult.fail(
             gate,
-            ReasonCode.MARKING_CONTRADICTS_DECLARATION,
-            f"declared '{level}' but the document is marked: {shown}{more}",
+            ReasonCode.MISSING_CLASSIFICATION,
+            "no classification declared and no evidence of publication on the first "
+            f"{EVIDENCE_PAGES} pages (looked for a DOI, an arXiv identifier, an open licence "
+            f"or an 'available at' public URL); pass --classification ({_LEVELS})",
             **facts,
         )
 
+    level = Classification.PUBLIC
+    policy = POLICY[level]
+    facts.update(source="evidence of publication", level=str(level))
     return GateResult.ok(gate, **facts, llm_sees=policy.llm_sees, tools=sorted(policy.tools))
+
+
+def _marked(gate: str, why: str, markings: list[Marking], facts: dict[str, Any]) -> GateResult:
+    shown = "; ".join(f"page {m.page}: '{m.text}'" for m in markings[:3])
+    more = f" and {len(markings) - 3} more" if len(markings) > 3 else ""
+    return GateResult.fail(
+        gate,
+        ReasonCode.MARKING_CONTRADICTS_DECLARATION,
+        f"{why} but the document is marked: {shown}{more}",
+        **facts,
+    )

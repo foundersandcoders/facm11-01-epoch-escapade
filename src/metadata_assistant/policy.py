@@ -85,3 +85,54 @@ def find_markings(pages: tuple[str, ...] | list[str]) -> list[Marking]:
                 seen.add((m.start(), m.end()))
                 found.append(Marking(number, " ".join(m.group(0).split()), level))
     return found
+
+
+# ---- evidence of publication (ADR 0002) ----------------------------------------------------
+
+# Publication notices sit on the title page, its reverse or the first page of an article.
+EVIDENCE_PAGES = 3
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """Text showing that a document has been published, which stands in for a declaration
+    of ``public`` when the user gives none (ADR 0002)."""
+
+    page: int
+    kind: str
+    text: str
+
+
+# Each pattern is enough on its own. "Crown copyright" and a bare "©" are deliberately absent:
+# internal documents carry them too, so they say nothing about publication.
+_EVIDENCE: list[tuple[str, re.Pattern[str]]] = [
+    ("doi", re.compile(r"\b10\.\d{4,9}/[^\s\"<>,;]+")),
+    ("arxiv", re.compile(r"\barXiv:\s*\d{4}\.\d{4,5}(v\d+)?", re.I)),
+    ("open_licence", re.compile(r"\bcreative\s*commons\b|\bCC[\s-]BY\b", re.I)),
+    ("open_licence", re.compile(r"\bopen\s+government\s+licen[cs]e\b", re.I)),
+    (
+        "open_licence",
+        re.compile(r"\byou\s+may\s+re-?use\s+this\s+(document|publication|information)", re.I),
+    ),
+    (
+        "public_url",
+        re.compile(r"\b(also\s+)?available\s+(at|from|on)\s*:?\s*((https?://|www\.)[^\s]+)", re.I),
+    ),
+]
+# An "available at" link to a private host is not publication.
+_PRIVATE_HOST = re.compile(r"intranet|sharepoint|internal|\.local\b|localhost|\.corp\b", re.I)
+
+
+def find_publication_evidence(
+    pages: tuple[str, ...] | list[str], max_pages: int = EVIDENCE_PAGES
+) -> list[Evidence]:
+    """Evidence of publication on the first ``max_pages`` pages, with page numbers."""
+    found: list[Evidence] = []
+    for number, text in enumerate(pages[:max_pages], start=1):
+        flat = " ".join(text.split())
+        for kind, pattern in _EVIDENCE:
+            for m in pattern.finditer(flat):
+                if kind == "public_url" and _PRIVATE_HOST.search(m.group(3)):
+                    continue
+                found.append(Evidence(number, kind, m.group(0).rstrip(".")))
+    return found

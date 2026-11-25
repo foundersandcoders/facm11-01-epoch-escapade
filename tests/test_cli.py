@@ -121,3 +121,16 @@ def test_document_gate_runs_before_the_api_key_check(tmp_path, monkeypatch, caps
 
     assert code == 2
     assert "corrupted" in capsys.readouterr().err
+
+
+def test_published_document_needs_no_classification(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    document = tmp_path / "paper.txt"
+    document.write_text(
+        "A cohort study of ovarian cancer outcomes. " * 3 + "https://doi.org/10.1038/abc123"
+    )
+
+    code = cli.main(["extract", str(document)])
+
+    assert code == 2  # passed every gate and stopped only at the missing API key
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err

@@ -47,7 +47,8 @@ def build_parser() -> argparse.ArgumentParser:
     extract.add_argument(
         "--classification",
         help="Confidentiality of the document: public, internal, confidential or restricted. "
-        "Required: only public documents may be sent to the LLM (ADR 0001)",
+        "Only public documents may be sent to the LLM (ADR 0001). Optional when the document "
+        "shows evidence of publication, such as a DOI or an open licence (ADR 0002)",
     )
     return parser
 
