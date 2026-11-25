@@ -1,6 +1,6 @@
 # 0002 · Evidence of publication may stand in for a declaration; otherwise ask
 
-- **Status:** Proposed
+- **Status:** Accepted (approved 2026-11-25)
 - **Date:** 2026-11-25
 - **Issue:** #27 (B7) · Requirement §2
 - **Amends:** [ADR 0001](0001-data-policy.md), section 3 ("unknown / missing → block")
