@@ -235,7 +235,9 @@ def _check_text(gate: str, path: Path, head: bytes) -> GateResult:
     return GateResult.ok(gate)
 
 
-def check_confidentiality(declared: str | None, document: Document) -> GateResult:
+def check_confidentiality(
+    declared: str | None, document: Document, *, declared_via: str = "--classification"
+) -> GateResult:
     """Gate 3: the document's classification allows the run, and nothing in the text
     contradicts it.
 
@@ -243,6 +245,9 @@ def check_confidentiality(declared: str | None, document: Document) -> GateResul
     from evidence of publication on the first pages (ADR 0002). Fails closed: no declaration
     and no evidence, an unknown level, any level other than ``public``, or any
     confidentiality marking blocks the run (ADR 0001).
+
+    ``declared_via`` records how the declaration was given: the ``--classification`` flag,
+    or the user's answer when the CLI asked (``"prompt"``).
 
     On success, ``details`` says where the classification came from, what the LLM may see
     and which tools are enabled.
@@ -258,6 +263,7 @@ def check_confidentiality(declared: str | None, document: Document) -> GateResul
         return _infer_public(gate, document, markings, facts)
 
     facts["source"] = "declared"
+    facts["declared_via"] = declared_via
     try:
         level = Classification(declared.strip().lower())
     except ValueError:

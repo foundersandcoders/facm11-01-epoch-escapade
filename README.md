@@ -39,7 +39,7 @@ Never commit `.env`. Tests do not need a key.
 ## Run
 
 ```bash
-metadata-assistant extract path/to/document.pdf [--classification public] [--domain cancer|railway]
+metadata-assistant extract path/to/document.pdf [--classification public] [--domain cancer|railway] [--no-input]
 ```
 
 Three gates run first: request, document and confidentiality. A file that fails any of them
@@ -47,9 +47,10 @@ is rejected with a reason code and exit status 2, before any API call. Only `pub
 may be sent to the LLM ([ADR 0001](docs/adr/0001-data-policy.md)). `--classification` can be
 left out when the first 3 pages show evidence of publication: a DOI, an arXiv identifier, an
 open licence or an "available at" public URL
-([ADR 0002](docs/adr/0002-evidence-of-publication.md)). A document that carries a
-confidentiality marking (such as a `CONFIDENTIAL` header or "Internal use only") is always
-blocked. The policy table, markings and evidence patterns are in
+([ADR 0002](docs/adr/0002-evidence-of-publication.md)). When the code can prove the
+document neither public nor marked, it asks you to choose a classification; with `--no-input`,
+or when input is not a terminal, it blocks instead. A document that carries a confidentiality
+marking (such as a `CONFIDENTIAL` header or "Internal use only") is always blocked. The policy table, markings and evidence patterns are in
 `src/metadata_assistant/policy.py`. The agent then reads the document page by
 page through two tools, `read_pages` and `search_document`, and prints the metadata it finds
 with page numbers. The domain prompt and JSON manifest arrive with the remaining week-2 and
