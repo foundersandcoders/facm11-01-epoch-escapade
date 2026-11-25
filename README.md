@@ -39,14 +39,18 @@ Never commit `.env`. Tests do not need a key.
 ## Run
 
 ```bash
-metadata-assistant extract path/to/document.pdf [--domain cancer|railway]
+metadata-assistant extract path/to/document.pdf --classification public [--domain cancer|railway]
 ```
 
-The request and document gates run first; a file that fails either one is rejected with a
-reason code and exit status 2, before any API call. The agent then reads the document page by
+Three gates run first: request, document and confidentiality. A file that fails any of them
+is rejected with a reason code and exit status 2, before any API call. `--classification` is
+required: only `public` documents may be sent to the LLM, and a document that carries a
+confidentiality marking (such as a `CONFIDENTIAL` header or "Internal use only") is blocked
+even when declared public ([ADR 0001](docs/adr/0001-data-policy.md); policy table in
+`src/metadata_assistant/policy.py`). The agent then reads the document page by
 page through two tools, `read_pages` and `search_document`, and prints the metadata it finds
-with page numbers. The domain prompt, confidentiality gate and JSON manifest arrive with the
-remaining week-2 and week-3 issues.
+with page numbers. The domain prompt and JSON manifest arrive with the remaining week-2 and
+week-3 issues.
 
 | Setting | Environment variable | Default |
 | --- | --- | --- |
@@ -74,7 +78,8 @@ src/metadata_assistant/   the Python package
   agent.py                the agent loop (client is passed in; nothing runs on import)
   tools.py                tool registry; the read_pages and search_document tools
   document.py             document loader: text per page, from PDF or plain text
-  gates.py                pre-flight gates run before the LLM (request and document gates)
+  gates.py                pre-flight gates run before the LLM: request, document, confidentiality
+  policy.py               confidentiality levels, policy table and markings (ADR 0001)
   config.py               model and limits
   cli.py                  the `metadata-assistant` command
 tests/                    unit tests (no API key needed)
