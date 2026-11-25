@@ -1,6 +1,8 @@
 import importlib
 import sys
 
+import pytest
+
 from metadata_assistant import cli
 from metadata_assistant.config import AgentConfig
 from metadata_assistant.document import Document
@@ -121,3 +123,130 @@ def test_document_gate_runs_before_the_api_key_check(tmp_path, monkeypatch, caps
 
     assert code == 2
     assert "corrupted" in capsys.readouterr().err
+
+
+def test_published_document_needs_no_classification(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    document = tmp_path / "paper.txt"
+    document.write_text(
+        "A cohort study of ovarian cancer outcomes. " * 3 + "https://doi.org/10.1038/abc123"
+    )
+
+    code = cli.main(["extract", str(document)])
+
+    assert code == 2  # passed every gate and stopped only at the missing API key
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
+
+
+# ---- asking for a classification -----------------------------------------------------------
+
+UNPROVEN = "Board paper on the signalling renewal budget, prepared for the committee. " * 3
+
+
+def unproven_document(tmp_path):
+    document = tmp_path / "board.txt"
+    document.write_text(UNPROVEN)
+    return document
+
+
+def answer(monkeypatch, *replies):
+    """Pretend a person is at the terminal and types ``replies`` in turn."""
+    monkeypatch.setattr(cli, "is_interactive", lambda: True)
+    queue = list(replies)
+
+    def fake_input(prompt):
+        if not queue:
+            raise EOFError
+        return queue.pop(0)
+
+    monkeypatch.setattr("builtins.input", fake_input)
+
+
+def test_user_who_chooses_public_gets_past_the_gate(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    answer(monkeypatch, "1")
+
+    code = cli.main(["extract", str(unproven_document(tmp_path))])
+
+    err = capsys.readouterr().err
+    assert "could not be established" in err
+    assert "ANTHROPIC_API_KEY" in err  # passed the gate, stopped at the key check
+    assert code == 2
+
+
+@pytest.mark.parametrize("reply", ["2", "confidential", "4"])
+def test_user_who_chooses_a_non_public_level_is_blocked(tmp_path, monkeypatch, capsys, reply):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-used")
+    answer(monkeypatch, reply)
+
+    code = cli.main(["extract", str(unproven_document(tmp_path))])
+
+    assert code == 2
+    assert "classification_not_allowed" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("replies", [("5",), ("cancel",), ("x", "y", "z"), ()])
+def test_cancel_invalid_answers_or_end_of_input_block(tmp_path, monkeypatch, capsys, replies):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-used")
+    answer(monkeypatch, *replies)
+
+    code = cli.main(["extract", str(unproven_document(tmp_path))])
+
+    assert code == 2
+    assert "missing_classification" in capsys.readouterr().err
+
+
+def test_invalid_answer_is_asked_again(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    answer(monkeypatch, "7", "public")
+
+    cli.main(["extract", str(unproven_document(tmp_path))])
+
+    err = capsys.readouterr().err
+    assert "Please answer a number from 1 to 5" in err
+    assert "ANTHROPIC_API_KEY" in err
+
+
+def test_no_input_flag_blocks_without_asking(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-used")
+    answer(monkeypatch, "1")
+
+    code = cli.main(["extract", str(unproven_document(tmp_path)), "--no-input"])
+
+    err = capsys.readouterr().err
+    assert code == 2
+    assert "missing_classification" in err
+    assert "could not be established" not in err
+
+
+def test_batch_run_never_asks(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-used")
+    monkeypatch.setattr(cli, "is_interactive", lambda: False)
+    monkeypatch.setattr("builtins.input", lambda prompt: pytest.fail("asked in batch mode"))
+
+    assert cli.main(["extract", str(unproven_document(tmp_path))]) == 2
+
+
+def test_marked_document_is_blocked_without_asking(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-used")
+    monkeypatch.setattr(cli, "is_interactive", lambda: True)
+    monkeypatch.setattr("builtins.input", lambda prompt: pytest.fail("asked about a marked doc"))
+    document = tmp_path / "memo.txt"
+    document.write_text("INTERNAL USE ONLY\n" + UNPROVEN)
+
+    code = cli.main(["extract", str(document)])
+
+    assert code == 2
+    assert "marking_contradicts_declaration" in capsys.readouterr().err
+
+
+def test_prompted_choice_is_recorded_as_such(tmp_path):
+    from metadata_assistant.document import load_document
+    from metadata_assistant.gates import check_confidentiality
+
+    document = load_document(unproven_document(tmp_path))
+
+    result = check_confidentiality("public", document, declared_via="prompt")
+
+    assert result.passed
+    assert result.details["declared_via"] == "prompt"

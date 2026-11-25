@@ -11,6 +11,7 @@ from metadata_assistant.policy import (
     POLICY,
     Classification,
     find_markings,
+    find_publication_evidence,
 )
 from metadata_assistant.tools import make_document_tools
 
@@ -160,7 +161,100 @@ GOLD_PDFS = sorted(GOLD.glob("*/pdf/*.pdf"))
 
 @pytest.mark.skipif(not GOLD_PDFS, reason="gold PDFs not present")
 @pytest.mark.parametrize("path", GOLD_PDFS, ids=lambda p: p.stem)
-def test_every_gold_pdf_passes_as_public(path):
-    result = check_confidentiality("public", load_document(path))
+def test_every_gold_pdf_passes_declared_public_and_with_no_declaration(path):
+    document = load_document(path)  # slow: extract once, check both ways
 
-    assert result.passed, result.message
+    declared = check_confidentiality("public", document)
+    inferred = check_confidentiality(None, document)
+
+    assert declared.passed, declared.message
+    assert inferred.passed, inferred.message
+    assert inferred.details["source"] == "evidence of publication"
+    assert inferred.details["evidence"]
+
+
+# ---- evidence of publication (ADR 0002) ----------------------------------------------------
+
+RAIB_NOTICE = (
+    "Crown copyright 2026\nYou may reuse this document/publication (not including departmental "
+    "or agency logos) free of charge in any format or medium. This document/publication is "
+    "also available at www.gov.uk/raib."
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [
+        ("https://doi.org/10.1016/j.ejtl.2025.100161", "doi"),
+        ("DOI: 10.1038/s41586-020-2649-2.", "doi"),
+        ("arXiv:2308.02572v5 [eess.SY] 2 Jul 2025", "arxiv"),
+        (
+            "This article is licensed under a Creative Commons Attribution 4.0 licence.",
+            "open_licence",
+        ),
+        ("Published under CC BY-NC-ND 4.0", "open_licence"),
+        ("Licensed under the Open Government Licence v3.0.", "open_licence"),
+        ("You may reuse this information free of charge.", "open_licence"),
+        ("The full report is available at https://www.example.org/report.pdf", "public_url"),
+        ("Also available from: www.gov.uk/raib", "public_url"),
+    ],
+)
+def test_evidence_of_publication_is_found(text, kind):
+    evidence = find_publication_evidence([BODY, text])
+
+    assert [e.kind for e in evidence] == [kind]
+    assert evidence[0].page == 2
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "© Crown copyright 2026",
+        "Copyright © 2026 Network Rail. All rights reserved.",
+        "The minutes are available at https://intranet.example.org/minutes",
+        "The draft is available on https://example.sharepoint.com/sites/team",
+        "This information is not available at present.",
+    ],
+)
+def test_copyright_and_private_links_are_not_evidence(text):
+    assert find_publication_evidence([text]) == []
+
+
+def test_evidence_after_page_3_is_ignored():
+    pages = [BODY, BODY, BODY, "DOI: 10.1038/s41586-020-2649-2"]
+
+    assert find_publication_evidence(pages) == []
+
+
+def test_no_declaration_with_evidence_passes_as_public():
+    result = check_confidentiality(None, doc("A cohort study.", RAIB_NOTICE))
+
+    assert result.passed
+    assert result.details["source"] == "evidence of publication"
+    assert result.details["level"] == "public"
+    assert result.details["tools"] == ["read_pages", "search_document"]
+    assert {(e["page"], e["kind"]) for e in result.details["evidence"]} == {
+        (2, "open_licence"),
+        (2, "public_url"),
+    }
+
+
+def test_crown_copyright_alone_is_not_enough():
+    result = check_confidentiality(None, doc(BODY, "© Crown copyright 2026\n" + BODY))
+
+    assert result.reason is ReasonCode.MISSING_CLASSIFICATION
+    assert "DOI" in result.message and "--classification" in result.message
+
+
+def test_evidence_does_not_override_a_marking():
+    result = check_confidentiality(None, doc("DOI: 10.1038/s41586-020-2649-2", "INTERNAL USE ONLY"))
+
+    assert result.reason is ReasonCode.MARKING_CONTRADICTS_DECLARATION
+    assert result.message.startswith("no classification declared but the document is marked")
+
+
+def test_a_declaration_is_used_even_when_evidence_exists():
+    result = check_confidentiality("confidential", doc("DOI: 10.1038/s41586-020-2649-2"))
+
+    assert result.reason is ReasonCode.CLASSIFICATION_NOT_ALLOWED
+    assert result.details["source"] == "declared"
