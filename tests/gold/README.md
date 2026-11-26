@@ -57,7 +57,16 @@ labels still hold for the new file before you update the `sha256`.
   `https://ega-archive.org/datasets/EGAD…`), even if the document prints only the
   accession number.
 - **`data_availability`:** describes the primary (raw) data. If processed data are open
-  but raw data are controlled, use `controlled access`.
+  but raw data are controlled, use `controlled access`. A proposal or a data access
+  agreement makes it `controlled access`, even when requests go to the authors.
+- **`cso_areas`:** the areas of the study's aim and primary outcome, usually one or two.
+- **`data_types`:** the data the main results rest on, not every source mentioned. `other`
+  only for a main data type that no listed value covers.
+- **`organisation`** (railway): the top-level institution (university, company, agency),
+  not a centre or department; the first author's for articles, the issuing body for
+  reports.
+- **`countries`** (railway): the countries whose railways are studied. Not a site used
+  only to validate a generic method, not author affiliations, not a simulator's location.
 - **`sample_size`:** the number of people in the main analysis. Use `null` for studies
   without human participants, and for reviews.
 - **`standards_referenced`:** up to 10 standards, most frequently cited first. Laws and

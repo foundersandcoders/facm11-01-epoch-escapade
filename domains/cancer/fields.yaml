@@ -216,8 +216,8 @@ data_availability:
   options: [open, controlled access, on request, not available]
   option_descriptions:
     open: Downloadable without an application, e.g. GEO or Zenodo.
-    controlled access: Through an application or data access committee, e.g. EGA or dbGaP.
-    on request: From the authors on reasonable request.
+    controlled access: Only after an application, a research proposal or a signed data access agreement, whether it goes to a committee (e.g. EGA, dbGaP) or to the authors.
+    on request: From the authors on simple request, with no proposal or access agreement stated.
   group: access
 
 data_url:
