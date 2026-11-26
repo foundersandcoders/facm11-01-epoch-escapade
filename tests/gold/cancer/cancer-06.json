@@ -1,9 +1,9 @@
 {
   "id": "cancer-06",
   "review": {
-    "status": "draft",
+    "status": "checked",
     "labelled_by": "Claude (LLM draft, from full text)",
-    "checked_by": null,
+    "checked_by": "Mira Sarkis",
     "source_read": "Europe PMC full text PMC9767870"
   },
   "manifest": {
