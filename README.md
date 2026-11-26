@@ -60,9 +60,18 @@ ahead, the rules choose it. When two are close, the agent chooses between them w
 `select_domain` tool, in interactive and batch runs alike. The run prints where the domain
 came from: `declared`, `rules` or the agent's choice and reason.
 
-The agent then reads the document page by page through two tools, `read_pages` and
-`search_document`, and prints the metadata it finds with page numbers. The domain prompt and JSON manifest arrive with the remaining week-2 and
-week-3 issues.
+The agent then reads the document through two tools, `read_pages` and `search_document`.
+Its system prompt holds the domain's guidance (`prompt.md`) and every field with its allowed
+values (`fields.yaml`). It answers with the `submit_manifest` tool: for each field a value, a
+quote copied from the document and the page number, or null when the document does not
+establish the field. The tool checks the shape of the answer, and the run ends when it is
+accepted.
+
+The manifest is printed to stdout as JSON (document, domain, where the domain came from,
+manifest and evidence), so it can be piped or saved with `> result.json`. The turn-by-turn
+log goes to stderr. A run where the agent never submits a manifest exits with status 1.
+Checking the values against the schema, checking the quotes and writing the output files
+come with the week-3 issues.
 
 | Setting | Environment variable | Default |
 | --- | --- | --- |
@@ -93,6 +102,7 @@ src/metadata_assistant/   the Python package
   gates.py                pre-flight gates run before the LLM: request, document, confidentiality
   domains.py              domain packs: loads domain.yaml and fields.yaml
   router.py               domain router: keyword rules, and the agent's select_domain tool
+  extraction.py           extraction skill: the system prompt and the submit_manifest tool
   policy.py               confidentiality levels, policy table, markings and evidence (ADR 0001, 0002)
   config.py               model and limits
   cli.py                  the `metadata-assistant` command

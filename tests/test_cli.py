@@ -1,4 +1,5 @@
 import importlib
+import json
 import sys
 
 import pytest
@@ -14,7 +15,17 @@ def test_package_imports_without_an_api_key(monkeypatch):
     for name in [m for m in sys.modules if m.startswith("metadata_assistant")]:
         monkeypatch.delitem(sys.modules, name)
 
-    for module in ("agent", "tools", "config", "cli", "document", "gates", "domains", "router"):
+    for module in (
+        "agent",
+        "tools",
+        "config",
+        "cli",
+        "document",
+        "gates",
+        "domains",
+        "router",
+        "extraction",
+    ):
         importlib.import_module(f"metadata_assistant.{module}")
 
 
@@ -276,10 +287,23 @@ def choose(name, reason="Railway workers are the population studied."):
     )
 
 
-def done(value="Title: ... (page 1)"):
+def done(value="All done."):
     from fakes import reply, text
 
     return reply(text(value))
+
+
+def submit(domain, title="Cancer risk among railway workers", call_id="submit"):
+    """A submit_manifest call for ``domain`` with the title filled and every other field null."""
+    from fakes import reply, tool_use
+
+    from metadata_assistant.domains import load_packs
+
+    arguments = {
+        f.name: {"value": None, "quote": None, "page": None} for f in load_packs()[domain].fields
+    }
+    arguments["title"] = {"value": title, "quote": title, "page": 1}
+    return reply(tool_use("submit_manifest", arguments, call_id), stop_reason="tool_use")
 
 
 def mixed_document(tmp_path):
@@ -304,19 +328,21 @@ def test_off_topic_document_is_blocked_before_any_llm_call(tmp_path, monkeypatch
 
 
 def test_clear_document_is_routed_by_the_rules(tmp_path, monkeypatch, capsys):
-    client = fake_agent(monkeypatch, done())
+    client = fake_agent(monkeypatch, submit("railway"))
     document = tmp_path / "paper.txt"
     document.write_text("A readable abstract about railway signalling. " * 5)
 
     code = cli.main(["extract", str(document), "--classification", "public"])
 
+    out, err = capsys.readouterr()
     assert code == 0
-    assert "domain: railway (rules)" in capsys.readouterr().err
+    assert "domain: railway (rules)" in err
+    assert json.loads(out)["domain_source"] == "rules"
     assert "select_domain" not in tool_names(client.requests[0])
 
 
 def test_declared_domain_skips_the_agents_choice(tmp_path, monkeypatch, capsys):
-    client = fake_agent(monkeypatch, done())
+    client = fake_agent(monkeypatch, submit("cancer"))
 
     code = cli.main(
         [
@@ -329,8 +355,10 @@ def test_declared_domain_skips_the_agents_choice(tmp_path, monkeypatch, capsys):
         ]
     )
 
+    out, err = capsys.readouterr()
     assert code == 0
-    assert "domain: cancer (declared)" in capsys.readouterr().err
+    assert "domain: cancer (declared)" in err
+    assert json.loads(out)["domain"] == "cancer"
     assert "select_domain" not in tool_names(client.requests[0])
 
 
@@ -338,7 +366,7 @@ def test_declared_domain_skips_the_agents_choice(tmp_path, monkeypatch, capsys):
 def test_ambiguous_document_goes_to_the_agent_without_asking(
     tmp_path, monkeypatch, capsys, interactive
 ):
-    client = fake_agent(monkeypatch, choose("railway"), done())
+    client = fake_agent(monkeypatch, choose("railway"), submit("railway"))
     monkeypatch.setattr(cli, "is_interactive", lambda: interactive)
     monkeypatch.setattr("builtins.input", lambda prompt: pytest.fail("asked about the domain"))
 
@@ -348,9 +376,11 @@ def test_ambiguous_document_goes_to_the_agent_without_asking(
     assert code == 0
     assert "the agent will choose" in err
     assert "domain: railway (chosen by the agent: Railway workers" in err
-    assert "Title:" in out
+    result = json.loads(out)
+    assert (result["domain"], result["domain_source"]) == ("railway", "llm")
     assert "select_domain" in tool_names(client.requests[0])
     assert "call select_domain once" in client.requests[0]["system"]
+    assert "<fields>" not in client.requests[0]["system"]  # no default taxonomy
 
 
 def test_agent_choosing_none_blocks_the_run(tmp_path, monkeypatch, capsys):
@@ -361,7 +391,7 @@ def test_agent_choosing_none_blocks_the_run(tmp_path, monkeypatch, capsys):
     out, err = capsys.readouterr()
     assert code == 2
     assert "out_of_domain" in err
-    assert not out.endswith("\nNeither.\n")  # the final result is not printed
+    assert out == ""
 
 
 def test_agent_that_never_chooses_blocks_the_run(tmp_path, monkeypatch, capsys):
@@ -382,3 +412,60 @@ def test_choice_outside_the_candidates_is_refused_and_reported(tmp_path, monkeyp
     assert "ambiguous_domain" in capsys.readouterr().err
     result = client.requests[1]["messages"][-1]["content"][0]
     assert result["is_error"] is True
+
+
+# ---- extracting the manifest (#14) ----------------------------------------------------------
+
+
+def test_prompt_and_tool_come_from_the_domain_pack(tmp_path, monkeypatch, capsys):
+    client = fake_agent(monkeypatch, submit("railway"))
+    document = tmp_path / "paper.txt"
+    document.write_text("A readable abstract about railway signalling. " * 5)
+
+    cli.main(["extract", str(document), "--classification", "public"])
+
+    request = client.requests[0]
+    assert "<domain_guidance>" in request["system"]
+    assert "### subsystems" in request["system"]
+    submit_tool = next(t for t in request["tools"] if t["name"] == "submit_manifest")
+    assert "subsystems" in submit_tool["input_schema"]["properties"]
+
+
+def test_stdout_holds_only_the_manifest_json(tmp_path, monkeypatch, capsys):
+    fake_agent(monkeypatch, submit("railway", title="Railway signalling"))
+    document = tmp_path / "paper.txt"
+    document.write_text("A readable abstract about railway signalling. " * 5)
+
+    cli.main(["extract", str(document), "--classification", "public"])
+
+    result = json.loads(capsys.readouterr().out)
+    assert result["document"] == "paper.txt"
+    assert result["manifest"]["title"] == "Railway signalling"
+    assert result["evidence"]["title"] == {"quote": "Railway signalling", "page": 1}
+    assert result["evidence"]["subsystems"] is None
+
+
+def test_agent_that_never_submits_exits_with_code_1(tmp_path, monkeypatch, capsys):
+    fake_agent(monkeypatch, done("Here is the metadata as a table."))
+    document = tmp_path / "paper.txt"
+    document.write_text("A readable abstract about railway signalling. " * 5)
+
+    code = cli.main(["extract", str(document), "--classification", "public"])
+
+    out, err = capsys.readouterr()
+    assert code == 1
+    assert "without submitting a manifest" in err
+    assert out == ""
+
+
+def test_submitting_before_choosing_the_domain_is_refused(tmp_path, monkeypatch, capsys):
+    client = fake_agent(
+        monkeypatch, submit("railway", call_id="early"), choose("railway"), submit("railway")
+    )
+
+    code = cli.main(["extract", str(mixed_document(tmp_path)), "--classification", "public"])
+
+    assert code == 0
+    early = client.requests[1]["messages"][-1]["content"][0]
+    assert early["is_error"] is True
+    assert "call select_domain first" in early["content"]

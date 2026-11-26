@@ -2,14 +2,14 @@
 
 One folder per supported domain. Adding a domain means adding a folder here, not changing code.
 
-Each pack holds these files. A folder is a domain once it has `fields.yaml` and
-`domain.yaml`; `prompt.md` and `rules.py` arrive with issues #14 and #16.
+Each pack holds these files. A folder is a domain once it has `fields.yaml`, `domain.yaml`
+and `prompt.md`; `rules.py` arrives with issue #16.
 
 | File | Purpose |
 | --- | --- |
 | `domain.yaml` | A one-line description and the keywords the domain router uses (#13) |
 | `fields.yaml` | One spec per manifest field: question, meaning, evidence, type, allowed values. The single source of truth for the fields |
-| `prompt.md` | Domain-level extraction instructions given to the LLM |
+| `prompt.md` | Domain guidance for the extraction agent: conventions that `fields.yaml` does not state. Keep it in line with the labelling conventions in `tests/gold/README.md`, which the results are measured against |
 | `rules.py` | Domain-specific checks run by the validator |
 
 The manifest's JSON Schema and the per-field part of the prompt are **generated** from

@@ -22,7 +22,6 @@ from dataclasses import dataclass, field
 
 from metadata_assistant.document import Document
 from metadata_assistant.domains import DomainPack
-from metadata_assistant.fields import render_field_instructions
 from metadata_assistant.gates import GateResult, ReasonCode
 from metadata_assistant.tools import Tool
 
@@ -136,8 +135,7 @@ def make_select_domain_tool(selection: DomainSelection, packs: Mapping[str, Doma
         selection.chosen, selection.reason = name, " ".join(reason.split())
         if name == NONE:
             return "No domain chosen: the run stops here. Reply with one sentence saying why."
-        fields = render_field_instructions(list(packs[name].fields))
-        return f"Domain '{name}' chosen. The fields to extract:\n\n{fields}"
+        return f"Domain '{name}' chosen.\n\n{packs[name].instructions()}"
 
     return Tool(
         name="select_domain",
@@ -146,8 +144,8 @@ def make_select_domain_tool(selection: DomainSelection, packs: Mapping[str, Doma
             "these candidates:\n"
             f"{listed}\n"
             "Read enough of the document to decide, then call this tool once, before anything "
-            "else. The choice is final. Its result lists the fields to extract. If the "
-            f"document belongs to none of them, choose '{NONE}'."
+            "else. The choice is final. Its result gives the domain guidance and the fields to "
+            f"extract. If the document belongs to none of them, choose '{NONE}'."
         ),
         input_schema={
             "type": "object",

@@ -41,10 +41,11 @@ def test_reference_pack_is_not_a_domain():
 def make_pack(tmp_path):
     """Write a pack named ``demo`` with the example fields and the given ``domain.yaml``."""
 
-    def make(domain_yaml: str | None) -> Path:
+    def make(domain_yaml: str | None, prompt: str = "Demo guidance.") -> Path:
         folder = tmp_path / "demo"
         folder.mkdir(exist_ok=True)
         shutil.copy(EXAMPLE_FIELDS, folder / "fields.yaml")
+        (folder / "prompt.md").write_text(prompt)
         if domain_yaml is not None:
             (folder / "domain.yaml").write_text(domain_yaml)
         return tmp_path
@@ -59,6 +60,23 @@ def test_valid_pack_loads(make_pack):
 
     assert pack.description == "A demo."
     assert pack.keywords == ("alpha", "Rolling Stock")
+    assert pack.guidance == "Demo guidance."
+
+
+def test_instructions_hold_the_guidance_and_the_fields(make_pack):
+    pack = load_pack("demo", make_pack("description: A demo.\nkeywords: [alpha]\n"))
+
+    instructions = pack.instructions()
+
+    assert "<domain_guidance>\nDemo guidance.\n</domain_guidance>" in instructions
+    assert "### title (required, string)" in instructions
+
+
+def test_empty_prompt_is_rejected(make_pack):
+    root = make_pack("description: A demo.\nkeywords: [alpha]\n", prompt="  \n")
+
+    with pytest.raises(DomainPackError, match="prompt.md: is empty"):
+        load_pack("demo", root)
 
 
 def test_pack_without_domain_yaml_is_not_a_domain(make_pack):

@@ -20,6 +20,7 @@ def domains_dir(tmp_path):
         (root / name).mkdir(parents=True)
         (root / name / "fields.yaml").write_text("{}")
         (root / name / "domain.yaml").write_text("{}")
+        (root / name / "prompt.md").write_text("Guidance.")
     (root / "no_pack").mkdir()  # a folder without the pack files is not a domain
     (root / "half_pack").mkdir()
     (root / "half_pack" / "fields.yaml").write_text("{}")  # domain.yaml missing

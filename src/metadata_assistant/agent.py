@@ -7,6 +7,7 @@ Nothing here runs on import and nothing here creates an API client: the client i
 That is what lets the tests drive the loop with a fake client and no API key.
 """
 
+import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -31,23 +32,30 @@ class AgentResult:
     text: str
     stop_reason: str
     turns: int
+    ended_by: str | None = None  # the terminal tool that ended the run, if one did
 
 
 def print_event(event: Event) -> None:
-    """Default event handler: a readable line per event. Issue #19 adds a JSONL trace."""
+    """Default event handler: a readable line per event, on stderr so that stdout carries
+    only the result. Issue #19 adds a JSONL trace."""
     kind = event["type"]
     if kind == "turn_start":
-        print(f"\n--- Turn {event['turn']} ---")
+        print(f"\n--- Turn {event['turn']} ---", file=sys.stderr)
     elif kind == "assistant_text":
-        print(f"[assistant] {event['text']}")
+        print(f"[assistant] {event['text']}", file=sys.stderr)
     elif kind == "tool_call":
-        print(f"[tool call] {event['name']}({event['input']})")
+        print(f"[tool call] {event['name']}({event['input']})", file=sys.stderr)
     elif kind == "tool_result":
         content = event["content"]
         status = "ok" if event["ok"] else "error"
-        print(f"[tool result: {status}] {content[:200]}{'...' if len(content) > 200 else ''}")
+        print(
+            f"[tool result: {status}] {content[:200]}{'...' if len(content) > 200 else ''}",
+            file=sys.stderr,
+        )
     elif kind == "stop":
-        print(f"[stop] {event['stop_reason']}")
+        print(f"[stop] {event['stop_reason']}", file=sys.stderr)
+    elif kind == "ended_by_tool":
+        print(f"[done] {event['name']} accepted", file=sys.stderr)
 
 
 def _text_of(content: list[Any]) -> str:
@@ -66,6 +74,9 @@ def run_agent(
 
     ``client`` is anything with ``client.messages.create(...)``: the real Anthropic client,
     or a fake in tests.
+
+    The run also ends as soon as a terminal tool (``Tool.terminal``) succeeds; the result
+    then names it in ``ended_by``.
 
     Raises ``AgentError`` when the reply is cut off, the model stops for a reason we do not
     handle, or the turn limit is reached.
@@ -111,6 +122,7 @@ def run_agent(
 
         messages.append({"role": "assistant", "content": response.content})
         tool_results = []
+        ended_by = None
         for block in response.content:
             if block.type != "tool_use":
                 continue
@@ -132,8 +144,18 @@ def run_agent(
                     "is_error": not result.ok,
                 }
             )
+            if result.ok and ended_by is None and registry.is_terminal(block.name):
+                ended_by = block.name
         if not tool_results:
             raise AgentError("The model reported tool_use but sent no tool calls", stop_reason)
+        if ended_by is not None:
+            on_event({"type": "ended_by_tool", "turn": turn, "name": ended_by})
+            return AgentResult(
+                text=_text_of(response.content),
+                stop_reason=stop_reason,
+                turns=turn,
+                ended_by=ended_by,
+            )
         # All results for one assistant turn go back together in a single user message.
         messages.append({"role": "user", "content": tool_results})
 

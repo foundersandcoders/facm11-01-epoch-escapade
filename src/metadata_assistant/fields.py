@@ -163,7 +163,7 @@ def _parse_field(path: Path, name: Any, spec: Any) -> FieldSpec:
     )
 
 
-def _value_schema(spec: FieldSpec) -> dict[str, Any]:
+def value_schema(spec: FieldSpec) -> dict[str, Any]:
     """JSON Schema for one present, non-empty value of the field."""
     if spec.type == "string":
         schema: dict[str, Any] = {"type": "string", "minLength": 1}
@@ -204,7 +204,7 @@ def manifest_json_schema(fields: list[FieldSpec], title: str = "Manifest") -> di
     """
     properties = {}
     for spec in fields:
-        value = _value_schema(spec)
+        value = value_schema(spec)
         properties[spec.name] = value if spec.required else {"anyOf": [value, {"type": "null"}]}
         properties[spec.name]["description"] = spec.description
     return {
