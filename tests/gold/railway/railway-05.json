@@ -1,9 +1,9 @@
 {
   "id": "railway-05",
   "review": {
-    "status": "draft",
+    "status": "checked",
     "labelled_by": "Claude (LLM draft, from full text)",
-    "checked_by": null,
+    "checked_by": "Mira Sarkis",
     "source_read": "arXiv:2405.09560v1 (preprint, 3 May 2024)"
   },
   "manifest": {
