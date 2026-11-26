@@ -1,0 +1,33 @@
+# Railway industry domain: routing (issue #13). Keywords are matched as whole words,
+# case-insensitively, on the first pages of the document. A keyword of several words also
+# matches across a line break. Calibrated on the gold set.
+
+description: The railway industry, including infrastructure, rolling stock, operations and safety.
+
+keywords:
+  - railway
+  - railways
+  - rail
+  - railroad
+  - train
+  - trains
+  - locomotive
+  - locomotives
+  - rolling stock
+  - signalling
+  - signaling
+  - interlocking
+  - level crossing
+  - level crossings
+  - derailment
+  - derailed
+  - pantograph
+  - catenary
+  - ballast
+  - trackside
+  - tram
+  - trams
+  - tramway
+  - metro
+  - ETCS
+  - ERTMS

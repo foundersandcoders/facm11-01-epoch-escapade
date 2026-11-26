@@ -2,10 +2,12 @@
 
 One folder per supported domain. Adding a domain means adding a folder here, not changing code.
 
-Each pack will hold three files:
+Each pack holds these files. A folder is a domain once it has `fields.yaml` and
+`domain.yaml`; `prompt.md` and `rules.py` arrive with issues #14 and #16.
 
 | File | Purpose |
 | --- | --- |
+| `domain.yaml` | A one-line description and the keywords the domain router uses (#13) |
 | `fields.yaml` | One spec per manifest field: question, meaning, evidence, type, allowed values. The single source of truth for the fields |
 | `prompt.md` | Domain-level extraction instructions given to the LLM |
 | `rules.py` | Domain-specific checks run by the validator |
@@ -17,6 +19,26 @@ and the prompt cannot disagree.
 Packs: `cancer/` (issue #5) and `railway/` (issue #6), both v0 drafts awaiting sign-off by
 their domain owners. Each has an `example_manifest.json` that CI validates against the
 generated schema. `_example/` is a reference pack used by the tests; it is not a real domain.
+
+## Writing `domain.yaml`
+
+```yaml
+description: Cancer research, from basic biology to clinical trials and epidemiology.
+keywords: [cancer, tumour, carcinoma, rolling stock]
+```
+
+When no `--domain` is given, the router (`metadata_assistant.router`) counts keyword hits on
+the first 5 pages of the document. Keywords match whole words in any case, so `train` does
+not match "training". A keyword of several words also matches across a line break.
+
+- No domain reaches 5 hits: the run is blocked with `out_of_domain`, before any LLM call.
+- One domain has at least 3 times the hits of the next: the rules choose it.
+- Otherwise the agent chooses among the domains that reached 5 hits, with the
+  `select_domain` tool. It sees only each candidate's `description` until it chooses.
+
+Keep keywords specific to the domain. A common word such as "patients" or "track" would
+pull documents from other domains towards this one. After changing keywords, run
+`pytest tests/test_router.py -s` to see each gold document's scores.
 
 ## Writing `fields.yaml`
 

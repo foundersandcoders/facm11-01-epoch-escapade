@@ -14,7 +14,7 @@ def test_package_imports_without_an_api_key(monkeypatch):
     for name in [m for m in sys.modules if m.startswith("metadata_assistant")]:
         monkeypatch.delitem(sys.modules, name)
 
-    for module in ("agent", "tools", "config", "cli", "document", "gates"):
+    for module in ("agent", "tools", "config", "cli", "document", "gates", "domains", "router"):
         importlib.import_module(f"metadata_assistant.{module}")
 
 
@@ -129,7 +129,7 @@ def test_published_document_needs_no_classification(tmp_path, monkeypatch, capsy
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     document = tmp_path / "paper.txt"
     document.write_text(
-        "A cohort study of ovarian cancer outcomes. " * 3 + "https://doi.org/10.1038/abc123"
+        "A cohort study of ovarian cancer outcomes. " * 5 + "https://doi.org/10.1038/abc123"
     )
 
     code = cli.main(["extract", str(document)])
@@ -140,7 +140,7 @@ def test_published_document_needs_no_classification(tmp_path, monkeypatch, capsy
 
 # ---- asking for a classification -----------------------------------------------------------
 
-UNPROVEN = "Board paper on the signalling renewal budget, prepared for the committee. " * 3
+UNPROVEN = "Board paper on the railway signalling renewal budget, for the committee. " * 3
 
 
 def unproven_document(tmp_path):
@@ -250,3 +250,135 @@ def test_prompted_choice_is_recorded_as_such(tmp_path):
 
     assert result.passed
     assert result.details["declared_via"] == "prompt"
+
+
+# ---- routing the domain (#13) ---------------------------------------------------------------
+
+# One keyword hit for each domain per sentence, so the rules cannot decide.
+MIXED = "Cancer risk among railway workers, followed for twenty years. " * 6
+
+
+def fake_agent(monkeypatch, *replies):
+    """Run the CLI's agent against scripted replies instead of the API."""
+    from fakes import FakeClient
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-used")
+    client = FakeClient(list(replies))
+    monkeypatch.setattr(cli, "make_client", lambda: client)
+    return client
+
+
+def choose(name, reason="Railway workers are the population studied."):
+    from fakes import reply, tool_use
+
+    return reply(
+        tool_use("select_domain", {"name": name, "reason": reason}), stop_reason="tool_use"
+    )
+
+
+def done(value="Title: ... (page 1)"):
+    from fakes import reply, text
+
+    return reply(text(value))
+
+
+def mixed_document(tmp_path):
+    document = tmp_path / "mixed.txt"
+    document.write_text(MIXED)
+    return document
+
+
+def tool_names(request):
+    return [t["name"] for t in request["tools"]]
+
+
+def test_off_topic_document_is_blocked_before_any_llm_call(tmp_path, monkeypatch, capsys):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    document = tmp_path / "recipe.txt"
+    document.write_text("A recipe for sourdough bread with a long, slow rise. " * 5)
+
+    code = cli.main(["extract", str(document), "--classification", "public"])
+
+    assert code == 2
+    assert "out_of_domain" in capsys.readouterr().err
+
+
+def test_clear_document_is_routed_by_the_rules(tmp_path, monkeypatch, capsys):
+    client = fake_agent(monkeypatch, done())
+    document = tmp_path / "paper.txt"
+    document.write_text("A readable abstract about railway signalling. " * 5)
+
+    code = cli.main(["extract", str(document), "--classification", "public"])
+
+    assert code == 0
+    assert "domain: railway (rules)" in capsys.readouterr().err
+    assert "select_domain" not in tool_names(client.requests[0])
+
+
+def test_declared_domain_skips_the_agents_choice(tmp_path, monkeypatch, capsys):
+    client = fake_agent(monkeypatch, done())
+
+    code = cli.main(
+        [
+            "extract",
+            str(mixed_document(tmp_path)),
+            "--classification",
+            "public",
+            "--domain",
+            "cancer",
+        ]
+    )
+
+    assert code == 0
+    assert "domain: cancer (declared)" in capsys.readouterr().err
+    assert "select_domain" not in tool_names(client.requests[0])
+
+
+@pytest.mark.parametrize("interactive", [True, False])
+def test_ambiguous_document_goes_to_the_agent_without_asking(
+    tmp_path, monkeypatch, capsys, interactive
+):
+    client = fake_agent(monkeypatch, choose("railway"), done())
+    monkeypatch.setattr(cli, "is_interactive", lambda: interactive)
+    monkeypatch.setattr("builtins.input", lambda prompt: pytest.fail("asked about the domain"))
+
+    code = cli.main(["extract", str(mixed_document(tmp_path)), "--classification", "public"])
+
+    out, err = capsys.readouterr()
+    assert code == 0
+    assert "the agent will choose" in err
+    assert "domain: railway (chosen by the agent: Railway workers" in err
+    assert "Title:" in out
+    assert "select_domain" in tool_names(client.requests[0])
+    assert "call select_domain once" in client.requests[0]["system"]
+
+
+def test_agent_choosing_none_blocks_the_run(tmp_path, monkeypatch, capsys):
+    fake_agent(monkeypatch, choose("none", "A study of neither."), done("Neither."))
+
+    code = cli.main(["extract", str(mixed_document(tmp_path)), "--classification", "public"])
+
+    out, err = capsys.readouterr()
+    assert code == 2
+    assert "out_of_domain" in err
+    assert not out.endswith("\nNeither.\n")  # the final result is not printed
+
+
+def test_agent_that_never_chooses_blocks_the_run(tmp_path, monkeypatch, capsys):
+    fake_agent(monkeypatch, done())
+
+    code = cli.main(["extract", str(mixed_document(tmp_path)), "--classification", "public"])
+
+    assert code == 2
+    assert "ambiguous_domain" in capsys.readouterr().err
+
+
+def test_choice_outside_the_candidates_is_refused_and_reported(tmp_path, monkeypatch, capsys):
+    client = fake_agent(monkeypatch, choose("genomics"), done())
+
+    code = cli.main(["extract", str(mixed_document(tmp_path)), "--classification", "public"])
+
+    assert code == 2
+    assert "ambiguous_domain" in capsys.readouterr().err
+    result = client.requests[1]["messages"][-1]["content"][0]
+    assert result["is_error"] is True

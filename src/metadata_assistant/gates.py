@@ -10,6 +10,8 @@ Gates, in the order they run:
    enough?
 3. Confidentiality (#12): ``check_confidentiality``. May the LLM see it? Enforces the
    policy table in ``policy.py`` (ADR 0001).
+
+The domain router (#13, ``router.py``) runs after them and returns a ``GateResult`` too.
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ import pypdf
 
 from metadata_assistant.config import DocumentLimits
 from metadata_assistant.document import Document, quiet_pypdf
+from metadata_assistant.domains import DOMAINS_DIR, supported_domains
 from metadata_assistant.policy import (
     EVIDENCE_PAGES,
     POLICY,
@@ -35,8 +38,6 @@ from metadata_assistant.policy import (
 # File types the pipeline accepts, by extension. Content checks (does a .pdf really hold a
 # PDF?) belong to the document gate (#10). Data files such as BAM are out of scope (ADR 0001).
 ALLOWED_SUFFIXES = frozenset({".pdf", ".txt"})
-
-DOMAINS_DIR = Path(__file__).resolve().parents[2] / "domains"
 
 
 class ReasonCode(StrEnum):
@@ -59,6 +60,9 @@ class ReasonCode(StrEnum):
     UNKNOWN_CLASSIFICATION = "unknown_classification"
     CLASSIFICATION_NOT_ALLOWED = "classification_not_allowed"
     MARKING_CONTRADICTS_DECLARATION = "marking_contradicts_declaration"
+    # domain router (#13)
+    OUT_OF_DOMAIN = "out_of_domain"
+    AMBIGUOUS_DOMAIN = "ambiguous_domain"
 
 
 PDF_SIGNATURE = b"%PDF-"
@@ -84,21 +88,6 @@ class GateResult:
     @classmethod
     def fail(cls, gate: str, reason: ReasonCode, message: str, **details: Any) -> GateResult:
         return cls(gate=gate, passed=False, reason=reason, message=message, details=details)
-
-
-def supported_domains(domains_dir: Path = DOMAINS_DIR) -> frozenset[str]:
-    """Domain packs found on disk: folders holding a ``fields.yaml``.
-
-    Folders whose name starts with ``_`` (such as ``_example``) are reference material for
-    tests, not domains. Adding a domain means adding a folder, not editing this list.
-    """
-    if not domains_dir.is_dir():
-        return frozenset()
-    return frozenset(
-        p.name
-        for p in domains_dir.iterdir()
-        if p.is_dir() and not p.name.startswith("_") and (p / "fields.yaml").is_file()
-    )
 
 
 def check_request(

@@ -19,7 +19,10 @@ def domains_dir(tmp_path):
     for name in ("cancer", "railway", "_example"):
         (root / name).mkdir(parents=True)
         (root / name / "fields.yaml").write_text("{}")
-    (root / "no_pack").mkdir()  # a folder without fields.yaml is not a domain
+        (root / name / "domain.yaml").write_text("{}")
+    (root / "no_pack").mkdir()  # a folder without the pack files is not a domain
+    (root / "half_pack").mkdir()
+    (root / "half_pack" / "fields.yaml").write_text("{}")  # domain.yaml missing
     return root
 
 

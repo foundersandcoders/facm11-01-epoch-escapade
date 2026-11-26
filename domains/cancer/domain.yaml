@@ -1,0 +1,35 @@
+# Cancer research domain: routing (issue #13). Keywords are matched as whole words,
+# case-insensitively, on the first pages of the document. Calibrated on the gold set.
+
+description: Cancer research, from basic biology to clinical trials and epidemiology.
+
+keywords:
+  - cancer
+  - cancers
+  - tumour
+  - tumours
+  - tumor
+  - tumors
+  - oncology
+  - oncological
+  - carcinoma
+  - carcinomas
+  - adenocarcinoma
+  - chemotherapy
+  - radiotherapy
+  - metastasis
+  - metastases
+  - metastatic
+  - malignant
+  - malignancy
+  - malignancies
+  - neoplasm
+  - neoplasms
+  - lymphoma
+  - leukaemia
+  - leukemia
+  - melanoma
+  - glioblastoma
+  - glioma
+  - sarcoma
+  - immunotherapy
