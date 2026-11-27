@@ -61,8 +61,8 @@ ahead, the rules choose it. When two are close, the agent chooses between them w
 came from: `declared`, `rules` or the agent's choice and reason.
 
 The agent then reads the document through two tools, `read_pages` and `search_document`.
-Its system prompt holds the domain's guidance (`prompt.md`) and every field with its allowed
-values (`fields.yaml`). It answers with the `submit_manifest` tool: for each field a value, a
+Its system prompt holds every field of the domain from `fields.yaml`: its question, the
+evidence to look for, the labelling conventions for hard cases and the allowed values. It answers with the `submit_manifest` tool: for each field a value, a
 quote copied from the document and the page number, or null when the document does not
 establish the field. The tool checks the shape of the answer, and the run ends when it is
 accepted.

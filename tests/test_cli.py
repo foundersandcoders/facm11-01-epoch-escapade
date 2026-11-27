@@ -425,7 +425,7 @@ def test_prompt_and_tool_come_from_the_domain_pack(tmp_path, monkeypatch, capsys
     cli.main(["extract", str(document), "--classification", "public"])
 
     request = client.requests[0]
-    assert "<domain_guidance>" in request["system"]
+    assert "<domain_description>" in request["system"]
     assert "### subsystems" in request["system"]
     submit_tool = next(t for t in request["tools"] if t["name"] == "submit_manifest")
     assert "subsystems" in submit_tool["input_schema"]["properties"]

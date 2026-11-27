@@ -1,9 +1,8 @@
 """Domain packs (#13): one folder per domain under ``domains/``.
 
-A pack is a folder holding ``fields.yaml`` (the manifest fields, ``fields.py``),
-``domain.yaml`` (what the router needs: a one-line description and keywords) and
-``prompt.md`` (domain guidance for the extraction agent, #14). Adding a domain means adding
-a folder, not changing code.
+A pack is a folder holding ``fields.yaml`` (the manifest fields with their labelling
+conventions, ``fields.py``) and ``domain.yaml`` (what the router needs: a one-line
+description and keywords). Adding a domain means adding a folder, not changing code.
 """
 
 from __future__ import annotations
@@ -23,7 +22,7 @@ from metadata_assistant.fields import (
 
 DOMAINS_DIR = Path(__file__).resolve().parents[2] / "domains"
 
-PACK_FILES = ("fields.yaml", "domain.yaml", "prompt.md")
+PACK_FILES = ("fields.yaml", "domain.yaml")
 _DOMAIN_KEYS = {"description", "keywords"}
 
 
@@ -37,7 +36,6 @@ class DomainPack:
     description: str
     keywords: tuple[str, ...]
     fields: tuple[FieldSpec, ...]
-    guidance: str  # prompt.md
 
     @property
     def schema(self) -> dict[str, Any]:
@@ -45,9 +43,9 @@ class DomainPack:
         return manifest_json_schema(list(self.fields), title=f"{self.name} manifest")
 
     def instructions(self) -> str:
-        """The domain guidance and the field list, as the extraction agent sees them."""
+        """The domain and its field list, as the extraction agent sees them."""
         return (
-            f"<domain_guidance>\n{self.guidance}\n</domain_guidance>\n\n"
+            f"<domain_description>\n{self.name}: {self.description}\n</domain_description>\n\n"
             f"<fields>\n{render_field_instructions(list(self.fields))}\n</fields>"
         )
 
@@ -102,16 +100,11 @@ def load_pack(name: str, domains_dir: Path = DOMAINS_DIR) -> DomainPack:
     if len(set(normalised)) != len(normalised):
         raise DomainPackError(f"{path}: 'keywords' contains duplicates")
 
-    guidance = (folder / "prompt.md").read_text().strip()
-    if not guidance:
-        raise DomainPackError(f"{folder / 'prompt.md'}: is empty")
-
     return DomainPack(
         name=name,
         description=" ".join(description.split()),
         keywords=tuple(" ".join(k.split()) for k in keywords),
         fields=tuple(load_fields(folder / "fields.yaml")),
-        guidance=guidance,
     )
 
 

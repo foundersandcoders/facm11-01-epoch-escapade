@@ -12,12 +12,16 @@ A field spec looks like this::
       question: Under which license is the dataset released?
       description: The licence of the released data, not of the code.
       evidence: A licence statement in the paper or the repository README.
+      conventions: Only a licence the document names; a reuse statement is not enough.
       type: string
       required: false
       options: [CC BY 4.0, CC0, MIT, custom, other]
       option_descriptions:
         custom: A licence written for this dataset only.
       group: access
+
+``conventions`` (optional) holds the labelling rules for hard cases, the same rules the gold
+set is labelled by (``tests/gold/README.md``).
 
 Compared with MOLE, ``required`` is an explicit flag instead of ``answer_min = 0``, each
 field states what counts as evidence, and nothing is coerced: a wrong value is an error
@@ -46,7 +50,15 @@ FIELD_TYPES = (
 GROUPS = ("identification", "content", "provenance", "access")
 
 _REQUIRED_KEYS = {"question", "description", "evidence", "type", "required"}
-_OPTIONAL_KEYS = {"group", "options", "option_descriptions", "min_items", "max_items", "max_length"}
+_OPTIONAL_KEYS = {
+    "conventions",
+    "group",
+    "options",
+    "option_descriptions",
+    "min_items",
+    "max_items",
+    "max_length",
+}
 
 _TYPES_WITH_OPTIONS = ("string", "list[string]")
 _YEAR_RANGE = (1800, 2100)
@@ -64,6 +76,7 @@ class FieldSpec:
     evidence: str
     type: str
     required: bool
+    conventions: str | None = None  # labelling rules for hard cases
     group: str | None = None  # label for reporting results by group (#20); no effect on checks
     options: tuple[str, ...] = ()
     option_descriptions: dict[str, str] = field(default_factory=dict)
@@ -106,6 +119,9 @@ def _parse_field(path: Path, name: Any, spec: Any) -> FieldSpec:
     for key in ("question", "description", "evidence"):
         if not isinstance(spec[key], str) or not spec[key].strip():
             raise fail(f"'{key}' must be a non-empty string")
+    conventions = spec.get("conventions")
+    if conventions is not None and (not isinstance(conventions, str) or not conventions.strip()):
+        raise fail("'conventions' must be a non-empty string")
     if spec["type"] not in FIELD_TYPES:
         raise fail(f"type '{spec['type']}' is not one of {', '.join(FIELD_TYPES)}")
     if not isinstance(spec["required"], bool):
@@ -154,6 +170,7 @@ def _parse_field(path: Path, name: Any, spec: Any) -> FieldSpec:
         evidence=spec["evidence"].strip(),
         type=field_type,
         required=spec["required"],
+        conventions=" ".join(conventions.split()) if conventions else None,
         group=spec.get("group"),
         options=tuple(options),
         option_descriptions=dict(option_descriptions),
@@ -227,6 +244,8 @@ def render_field_instructions(fields: list[FieldSpec]) -> str:
             f"Meaning: {spec.description}",
             f"Evidence: {spec.evidence}",
         ]
+        if spec.conventions:
+            lines.append(f"Conventions: {spec.conventions}")
         if spec.options:
             lines.append("Allowed values (use exactly one of these strings):")
             for option in spec.options:

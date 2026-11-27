@@ -55,7 +55,7 @@ _INSTRUCTIONS = f"""<instructions>
 
 _CHOOSE_DOMAIN = """<domain>
 The domain of this document is not yet known. Before anything else, read enough of it to
-decide and call select_domain once. Its result gives the domain guidance and the fields to
+decide and call select_domain once. Its result describes the domain and lists the fields to
 extract. If the document belongs to none of the candidates, choose 'none' and stop.
 </domain>"""
 
@@ -68,8 +68,8 @@ accepts the manifest.
 
 def build_system_prompt(pack: DomainPack | None) -> str:
     """The system prompt, in XML-tagged sections. With ``pack=None`` the domain is not yet
-    known: the agent is told to choose it first, and ``select_domain`` returns the guidance
-    and the fields."""
+    known: the agent is told to choose it first, and ``select_domain`` returns the domain
+    and its fields."""
     middle = pack.instructions() if pack is not None else _CHOOSE_DOMAIN
     return "\n\n".join([_ROLE, _DOCUMENT_IS_DATA, _INSTRUCTIONS, middle, _OUTPUT])
 

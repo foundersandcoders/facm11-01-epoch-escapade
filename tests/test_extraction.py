@@ -42,11 +42,12 @@ def document(pages=PAGES):
 def test_prompt_sections_in_order(packs):
     prompt = build_system_prompt(packs["cancer"])
 
-    tags = ["<role>", "<document_is_data>", "<instructions>", "<domain_guidance>", "<fields>"]
+    tags = ["<role>", "<document_is_data>", "<instructions>", "<domain_description>", "<fields>"]
     positions = [prompt.index(tag) for tag in tags + ["<output>"]]
     assert positions == sorted(positions)
-    assert packs["cancer"].guidance in prompt
+    assert packs["cancer"].description in prompt
     assert "### cancer_types" in prompt
+    assert "Conventions: Map each cancer studied to its OncoTree" in prompt
 
 
 def test_prompt_says_null_rather_than_guess(packs):
@@ -61,7 +62,7 @@ def test_prompt_without_a_domain_asks_the_agent_to_choose():
 
     assert "call select_domain once" in prompt
     assert "<fields>" not in prompt
-    assert "<domain_guidance>" not in prompt
+    assert "<domain_description>" not in prompt
 
 
 # ---- the tool's input schema ---------------------------------------------------------------

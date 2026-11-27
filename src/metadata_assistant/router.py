@@ -144,7 +144,7 @@ def make_select_domain_tool(selection: DomainSelection, packs: Mapping[str, Doma
             "these candidates:\n"
             f"{listed}\n"
             "Read enough of the document to decide, then call this tool once, before anything "
-            "else. The choice is final. Its result gives the domain guidance and the fields to "
+            "else. The choice is final. Its result describes the domain and lists the fields to "
             f"extract. If the document belongs to none of them, choose '{NONE}'."
         ),
         input_schema={
