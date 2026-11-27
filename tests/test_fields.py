@@ -172,3 +172,19 @@ def test_instructions_list_questions_options_and_null_rule():
     assert "- cohort: Participants followed over time" in text
     assert "If the document does not establish this, use null." in text
     assert "Number of items: 1 to 8" in text
+
+
+def test_conventions_are_optional_and_rendered_after_the_evidence(tmp_path):
+    rule = "Use the year of the version of record,\n  not the accepted date."
+    fields = load_fields(write_spec(tmp_path, conventions=rule))
+
+    assert fields[0].conventions == "Use the year of the version of record, not the accepted date."
+    text = render_field_instructions(fields)
+    assert text.index("Evidence:") < text.index("Conventions: Use the year")
+    assert "Conventions:" not in render_field_instructions(load_fields(write_spec(tmp_path)))
+
+
+@pytest.mark.parametrize("value", ["  ", 3, ["a"]])
+def test_conventions_must_be_text(tmp_path, value):
+    with pytest.raises(FieldSpecError, match="'conventions' must be a non-empty string"):
+        load_fields(write_spec(tmp_path, conventions=value))

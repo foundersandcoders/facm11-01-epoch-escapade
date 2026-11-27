@@ -61,6 +61,24 @@ def test_valid_pack_loads(make_pack):
     assert pack.keywords == ("alpha", "Rolling Stock")
 
 
+def test_instructions_hold_the_description_and_the_fields(make_pack):
+    pack = load_pack("demo", make_pack("description: A demo.\nkeywords: [alpha]\n"))
+
+    instructions = pack.instructions()
+
+    assert "<domain_description>\ndemo: A demo.\n</domain_description>" in instructions
+    assert "### title (required, string)" in instructions
+
+
+def test_real_packs_carry_their_conventions_in_fields_yaml():
+    packs = load_packs()
+
+    for pack in packs.values():
+        assert any(f.conventions for f in pack.fields)
+    countries = next(f for f in packs["railway"].fields if f.name == "countries")
+    assert "validate a generic method does not count" in countries.conventions
+
+
 def test_pack_without_domain_yaml_is_not_a_domain(make_pack):
     root = make_pack(None)
 

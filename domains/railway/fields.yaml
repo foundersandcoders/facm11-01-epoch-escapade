@@ -19,6 +19,10 @@ authors:
   question: Who are the personal authors, in the order listed?
   description: Named individual authors; null for documents issued only by an organisation.
   evidence: The author byline on the first page.
+  conventions: >-
+    Named individuals as printed in the byline, in byline order, given names first. Use null
+    for a document issued only by an organisation, such as an accident investigation report;
+    put the issuing body in `organisation`.
   type: list[string]
   required: false
   group: identification
@@ -27,6 +31,11 @@ organisation:
   question: Which organisation issued or published the document?
   description: The issuing body for reports and standards, or the lead affiliation for articles.
   evidence: The cover, logo, header, or the first author affiliation.
+  conventions: >-
+    The top-level institution, such as the university, company or agency, not its centre or
+    department: "University of Leeds", not "Institute for High Speed Rail and Systems
+    Integration, University of Leeds". For an article, use the first author's affiliation;
+    for a report or standard, the issuing body.
   type: string
   required: false
   max_length: 200
@@ -36,6 +45,9 @@ publication_year:
   question: In which year was the document published?
   description: Year of publication of this version.
   evidence: The publication date on the cover, header or citation line.
+  conventions: >-
+    The year this version was published. Ignore the received, revised and accepted dates,
+    and the date of the event a report investigates.
   type: year
   required: true
   group: identification
@@ -70,6 +82,9 @@ subsystems:
   question: Which railway subsystems does the document address?
   description: Structural and functional areas of the rail system as in Directive (EU) 2016/797 Annex II.
   evidence: The equipment, systems or activities the document studies or investigates.
+  conventions: >-
+    Every area the document actually studies or investigates, not areas it mentions in
+    passing.
   type: list[string]
   required: true
   min_items: 1
@@ -150,6 +165,11 @@ countries:
   question: In which countries is the studied railway located?
   description: Common English country names, e.g. United Kingdom, United States; null if not tied to a country.
   evidence: The network, operator or location named in the document.
+  conventions: >-
+    The countries whose railways the document studies or investigates. A site used only to
+    validate a generic method does not count, nor do the authors' affiliations or the
+    location of a simulator. Use null when the study is not about a particular country's
+    railway.
   type: list[string]
   required: false
   group: content
@@ -158,6 +178,11 @@ standards_referenced:
   question: Which railway standards does the document refer to?
   description: Identifiers of standards cited, e.g. EN 50126, EN 50128, GM/RT2000.
   evidence: The references or the text where a standard is named.
+  conventions: >-
+    Up to 10 standards, most frequently cited first. Count the citations across the whole
+    document; `search_document` helps. Laws and regulations, such as ROGS, are not
+    standards. Write each identifier as the document does, normalised to its usual form (for
+    example "GM/RT2100").
   type: list[string]
   required: false
   max_items: 10
@@ -167,6 +192,9 @@ license:
   question: Under which licence is the document published?
   description: The licence of the document itself.
   evidence: The licence or copyright statement.
+  conventions: >-
+    Only a licence the document names. A reuse statement such as "You may reuse this
+    document free of charge" that names no licence is not enough: use null.
   type: string
   required: false
   options: [CC BY 4.0, CC BY-NC 4.0, CC BY-NC-ND 4.0, Open Government Licence v3.0, all rights reserved, other]

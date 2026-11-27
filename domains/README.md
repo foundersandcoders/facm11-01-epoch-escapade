@@ -3,18 +3,22 @@
 One folder per supported domain. Adding a domain means adding a folder here, not changing code.
 
 Each pack holds these files. A folder is a domain once it has `fields.yaml` and
-`domain.yaml`; `prompt.md` and `rules.py` arrive with issues #14 and #16.
+`domain.yaml`; `rules.py` arrives with issue #16.
 
 | File | Purpose |
 | --- | --- |
 | `domain.yaml` | A one-line description and the keywords the domain router uses (#13) |
-| `fields.yaml` | One spec per manifest field: question, meaning, evidence, type, allowed values. The single source of truth for the fields |
-| `prompt.md` | Domain-level extraction instructions given to the LLM |
+| `fields.yaml` | One spec per manifest field: question, meaning, evidence, labelling conventions, type, allowed values. The single source of truth for the fields |
 | `rules.py` | Domain-specific checks run by the validator |
 
 The manifest's JSON Schema and the per-field part of the prompt are **generated** from
 `fields.yaml` (`metadata_assistant.fields`), so a field is defined once and the validator
 and the prompt cannot disagree.
+
+A field's optional `conventions` say how to decide hard cases, for example which year counts
+or which countries a study is about. They go into the prompt under the field. Keep them in
+line with the labelling conventions in `tests/gold/README.md`, which the results are
+measured against.
 
 Packs: `cancer/` (issue #5) and `railway/` (issue #6), both v0 drafts awaiting sign-off by
 their domain owners. Each has an `example_manifest.json` that CI validates against the

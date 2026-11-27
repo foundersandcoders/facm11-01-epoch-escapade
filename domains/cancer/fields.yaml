@@ -22,6 +22,10 @@ authors:
   question: Who are the authors, in the order listed?
   description: Personal or group author names as printed, in byline order.
   evidence: The author byline on the first page.
+  conventions: >-
+    As printed in the byline, in byline order, given names first ("Usha Menon", not "Menon
+    U"). Include group authors (a consortium or study group) where they appear in the
+    byline.
   type: list[string]
   required: true
   min_items: 1
@@ -31,6 +35,8 @@ publication_year:
   question: In which year was the document published?
   description: Year of the version of record, not of submission or acceptance.
   evidence: The publication date or citation line in the header or footer.
+  conventions: >-
+    The year of the version of record. Ignore the received, revised and accepted dates.
   type: year
   required: true
   group: identification
@@ -87,6 +93,10 @@ cancer_types:
   question: Which cancer types does the study address, by tissue of origin?
   description: OncoTree tissue-level categories of the cancers studied.
   evidence: Cancer types named in the title, abstract or study population.
+  conventions: >-
+    Map each cancer studied to its OncoTree tissue-level category, for example ovarian and
+    fallopian tube cancer to "Ovary/Fallopian Tube". Use "Pan-cancer" only for more than
+    five tissue types, or for cancer in general.
   type: list[string]
   required: true
   min_items: 1
@@ -136,6 +146,9 @@ cso_areas:
   question: Which areas of cancer research does the study contribute to?
   description: Top-level Common Scientific Outline (CSO) categories, most relevant first.
   evidence: The study aim and primary outcome in the abstract.
+  conventions: >-
+    The areas the study's aim and primary outcome belong to, usually one or two, not every
+    area the discussion touches.
   type: list[string]
   required: true
   min_items: 1
@@ -173,6 +186,9 @@ data_types:
   question: Which kinds of data does the study generate or analyse?
   description: The main data modalities in the results.
   evidence: The methods section, data availability statement or figure types.
+  conventions: >-
+    The data the main results rest on, not every data source the document mentions. Add
+    "other" only for a main data type that no listed value covers.
   type: list[string]
   required: false
   options:
@@ -194,6 +210,9 @@ sample_size:
   question: How many human participants or patients were included in the analysis?
   description: Number of people in the main analysis; null for non-human or review studies.
   evidence: The participant count in the abstract or the first results table.
+  conventions: >-
+    The number of people in the main analysis, not the number recruited or screened. Use
+    null for studies without human participants and for reviews.
   type: integer
   required: false
   group: content
@@ -202,6 +221,8 @@ clinical_trial_id:
   question: What is the trial registration number?
   description: Registry identifier such as NCT00058032 or ISRCTN22488978; the first one if several.
   evidence: A registration statement, usually at the end of the abstract or methods.
+  conventions: >-
+    The first registry identifier when several are given.
   type: string
   required: false
   max_length: 40
@@ -211,19 +232,27 @@ data_availability:
   question: How can the underlying data be accessed?
   description: The access route stated in the data availability statement.
   evidence: The data availability statement.
+  conventions: >-
+    Describes the primary (raw) data. If processed data are open but raw data are
+    controlled, use "controlled access".
   type: string
   required: false
   options: [open, controlled access, on request, not available]
   option_descriptions:
     open: Downloadable without an application, e.g. GEO or Zenodo.
-    controlled access: Through an application or data access committee, e.g. EGA or dbGaP.
-    on request: From the authors on reasonable request.
+    controlled access: Only after an application, a research proposal or a signed data access agreement, whether it goes to a committee (e.g. EGA, dbGaP) or to the authors.
+    on request: From the authors on simple request, with no proposal or access agreement stated.
   group: access
 
 data_url:
   question: Where can the data behind the study be obtained?
   description: A link to the dataset or repository record, not to the article.
   evidence: The data availability statement or a URL in the methods.
+  conventions: >-
+    The canonical record URL of the primary dataset accession (for example
+    `https://ega-archive.org/datasets/EGAD…`), even if the document prints only the
+    accession number. Quote the accession number as evidence. Never give the article's own
+    URL.
   type: url
   required: false
   group: access
@@ -232,6 +261,9 @@ license:
   question: Under which licence is the article published?
   description: The licence of the article itself, not of the data or code.
   evidence: The licence statement on the first page or at the end of the article.
+  conventions: >-
+    The licence of the article itself, only when the document states it. A licence shown
+    only on the publisher's web page does not count.
   type: string
   required: false
   options: [CC BY 4.0, CC BY-NC 4.0, CC BY-NC-ND 4.0, CC0, all rights reserved, other]

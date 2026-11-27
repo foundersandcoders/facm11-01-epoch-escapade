@@ -30,6 +30,8 @@ class Tool:
     description: str
     input_schema: dict[str, Any]
     func: Callable[..., str]
+    # The run ends as soon as this tool succeeds (``submit_manifest``, #14).
+    terminal: bool = False
 
 
 class ToolRegistry:
@@ -43,6 +45,10 @@ class ToolRegistry:
 
     def names(self) -> list[str]:
         return list(self._tools)
+
+    def is_terminal(self, name: str) -> bool:
+        tool = self._tools.get(name)
+        return tool is not None and tool.terminal
 
     def schemas(self) -> list[dict[str, Any]]:
         """The tool definitions in the shape the Messages API expects."""

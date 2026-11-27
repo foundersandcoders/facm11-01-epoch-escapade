@@ -1,8 +1,8 @@
 """Domain packs (#13): one folder per domain under ``domains/``.
 
-A pack is a folder holding ``fields.yaml`` (the manifest fields, ``fields.py``) and
-``domain.yaml`` (what the router needs: a one-line description and keywords). Adding a
-domain means adding a folder, not changing code.
+A pack is a folder holding ``fields.yaml`` (the manifest fields with their labelling
+conventions, ``fields.py``) and ``domain.yaml`` (what the router needs: a one-line
+description and keywords). Adding a domain means adding a folder, not changing code.
 """
 
 from __future__ import annotations
@@ -13,7 +13,12 @@ from typing import Any
 
 import yaml
 
-from metadata_assistant.fields import FieldSpec, load_fields, manifest_json_schema
+from metadata_assistant.fields import (
+    FieldSpec,
+    load_fields,
+    manifest_json_schema,
+    render_field_instructions,
+)
 
 DOMAINS_DIR = Path(__file__).resolve().parents[2] / "domains"
 
@@ -37,9 +42,16 @@ class DomainPack:
         """The JSON Schema of this domain's manifest, generated from ``fields.yaml``."""
         return manifest_json_schema(list(self.fields), title=f"{self.name} manifest")
 
+    def instructions(self) -> str:
+        """The domain and its field list, as the extraction agent sees them."""
+        return (
+            f"<domain_description>\n{self.name}: {self.description}\n</domain_description>\n\n"
+            f"<fields>\n{render_field_instructions(list(self.fields))}\n</fields>"
+        )
+
 
 def supported_domains(domains_dir: Path = DOMAINS_DIR) -> frozenset[str]:
-    """Domain packs found on disk: folders holding both pack files.
+    """Domain packs found on disk: folders holding every file in ``PACK_FILES``.
 
     Folders whose name starts with ``_`` (such as ``_example``) are reference material for
     tests, not domains.
@@ -59,7 +71,7 @@ def load_pack(name: str, domains_dir: Path = DOMAINS_DIR) -> DomainPack:
     """Load and check one pack. Raises ``DomainPackError`` on any problem."""
     folder = domains_dir / name
     if name not in supported_domains(domains_dir):
-        raise DomainPackError(f"{folder}: not a domain pack (needs {' and '.join(PACK_FILES)})")
+        raise DomainPackError(f"{folder}: not a domain pack (needs {', '.join(PACK_FILES)})")
 
     path = folder / "domain.yaml"
     try:

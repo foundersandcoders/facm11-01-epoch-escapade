@@ -31,9 +31,7 @@
     "research_method": "modelling or simulation",
     "railway_type": "multiple",
     "event_type": null,
-    "countries": [
-      "Portugal"
-    ],
+    "countries": null,
     "standards_referenced": null,
     "license": "CC BY 4.0"
   },
@@ -91,10 +89,8 @@
       "note": "Not about an incident."
     },
     "countries": {
-      "present": true,
-      "quote": "experimental field data from a railway line near the town of Carregado in Portugal",
-      "location": "Section 2.5.1",
-      "note": "Only the validation site; the study is otherwise generic."
+      "present": false,
+      "note": "Field data from a line near Carregado, Portugal, are used only to validate a generic model; the study is not about a country's railway, so countries is null."
     },
     "standards_referenced": {
       "present": false,

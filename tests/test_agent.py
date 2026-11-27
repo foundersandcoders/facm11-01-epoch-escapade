@@ -178,3 +178,59 @@ def test_stops_after_max_turns():
         run(client, config=AgentConfig(max_turns=3))
 
     assert len(client.requests) == 3
+
+
+def terminal_registry(func=lambda value: "accepted") -> ToolRegistry:
+    registry = make_registry()
+    registry.register(
+        Tool(
+            name="finish",
+            description="Finish the run.",
+            input_schema={"type": "object", "properties": {"value": {"type": "string"}}},
+            func=func,
+            terminal=True,
+        )
+    )
+    return registry
+
+
+def test_successful_terminal_tool_ends_the_run():
+    client = FakeClient(
+        [reply(text("Submitting."), tool_use("finish", {"value": "x"}), stop_reason="tool_use")]
+    )
+
+    result, events = run(client, terminal_registry())
+
+    assert len(client.requests) == 1  # no extra turn to say "done"
+    assert result.ended_by == "finish"
+    assert result.text == "Submitting."
+    assert events[-1] == {"type": "ended_by_tool", "turn": 1, "name": "finish"}
+
+
+def test_failed_terminal_tool_lets_the_agent_try_again():
+    calls = []
+
+    def finish(value):
+        calls.append(value)
+        if len(calls) == 1:
+            raise ValueError("missing field 'title'")
+        return "accepted"
+
+    client = FakeClient(
+        [
+            reply(tool_use("finish", {"value": "bad"}, "c1"), stop_reason="tool_use"),
+            reply(tool_use("finish", {"value": "good"}, "c2"), stop_reason="tool_use"),
+        ]
+    )
+
+    result, _ = run(client, terminal_registry(finish))
+
+    assert calls == ["bad", "good"]
+    assert result.ended_by == "finish"
+    assert result.turns == 2
+
+
+def test_run_without_a_terminal_tool_has_no_ended_by():
+    result, _ = run(FakeClient([reply(text("All done."))]))
+
+    assert result.ended_by is None
