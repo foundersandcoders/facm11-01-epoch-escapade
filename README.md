@@ -51,9 +51,17 @@ open licence or an "available at" public URL
 document neither public nor marked, it asks you to choose a classification; with `--no-input`,
 or when input is not a terminal, it blocks instead. A document that carries a confidentiality
 marking (such as a `CONFIDENTIAL` header or "Internal use only") is always blocked. The policy table, markings and evidence patterns are in
-`src/metadata_assistant/policy.py`. The agent then reads the document page by
-page through two tools, `read_pages` and `search_document`, and prints the metadata it finds
-with page numbers. The domain prompt and JSON manifest arrive with the remaining week-2 and
+`src/metadata_assistant/policy.py`.
+
+The domain router then chooses the domain pack. `--domain` always wins. Otherwise keywords
+from each pack's `domain.yaml` are counted on the first 5 pages. A document that matches no
+domain is blocked with `out_of_domain`, before any API call. When one domain is clearly
+ahead, the rules choose it. When two are close, the agent chooses between them with a
+`select_domain` tool, in interactive and batch runs alike. The run prints where the domain
+came from: `declared`, `rules` or the agent's choice and reason.
+
+The agent then reads the document page by page through two tools, `read_pages` and
+`search_document`, and prints the metadata it finds with page numbers. The domain prompt and JSON manifest arrive with the remaining week-2 and
 week-3 issues.
 
 | Setting | Environment variable | Default |
@@ -83,6 +91,8 @@ src/metadata_assistant/   the Python package
   tools.py                tool registry; the read_pages and search_document tools
   document.py             document loader: text per page, from PDF or plain text
   gates.py                pre-flight gates run before the LLM: request, document, confidentiality
+  domains.py              domain packs: loads domain.yaml and fields.yaml
+  router.py               domain router: keyword rules, and the agent's select_domain tool
   policy.py               confidentiality levels, policy table, markings and evidence (ADR 0001, 0002)
   config.py               model and limits
   cli.py                  the `metadata-assistant` command
