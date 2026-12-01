@@ -10,6 +10,7 @@ from metadata_assistant.document import Document
 from metadata_assistant.domains import load_packs
 from metadata_assistant.extraction import (
     MAX_QUOTE_CHARS,
+    MAX_REPAIRS,
     Submission,
     SubmissionError,
     build_system_prompt,
@@ -18,6 +19,7 @@ from metadata_assistant.extraction import (
     submission_schema,
 )
 from metadata_assistant.tools import ToolRegistry
+from metadata_assistant.validator import Rule
 
 GOLD = Path(__file__).resolve().parent / "gold"
 PAGES = 12
@@ -229,3 +231,84 @@ def test_tool_fails_until_the_domain_is_known(packs):
     assert not result.ok
     assert "call select_domain first" in result.content
     assert not submission.submitted
+
+
+# ---- validation and repair (#17) -----------------------------------------------------------
+
+
+def gold_entries(domain="railway", doc="railway-01"):
+    """A gold manifest as submit_manifest arguments: every filled value with a quote."""
+    manifest = json.loads((GOLD / domain / f"{doc}.json").read_text())["manifest"]
+    return {
+        name: {"value": value, "quote": None, "page": None}
+        if value is None
+        else {"value": value, "quote": "a quote", "page": 1}
+        for name, value in manifest.items()
+    }
+
+
+def submit_tool(pack, submission, **kwargs):
+    return registry_with(
+        make_submit_manifest_tool(document(), submission, lambda: pack, pack, **kwargs)
+    )
+
+
+def test_valid_manifest_is_accepted_without_review(packs):
+    submission = Submission()
+
+    result = submit_tool(packs["railway"], submission).run("submit_manifest", gold_entries())
+
+    assert result.ok and "goes to review" not in result.content
+    assert submission.violations == [] and not submission.needs_review
+    assert submission.repairs == 0
+
+
+def test_wrong_values_are_sent_back_then_accepted_for_review(packs):
+    submission = Submission()
+    registry = submit_tool(packs["railway"], submission)
+    arguments = gold_entries()
+    arguments["rams_aspects"] = {"value": ["punctuality"], "quote": "on time", "page": 2}
+
+    first = registry.run("submit_manifest", arguments)
+    second = registry.run("submit_manifest", arguments)
+    third = registry.run("submit_manifest", arguments)
+
+    assert not first.ok and "'rams_aspects': item 1: 'punctuality'" in first.content
+    assert "1 more time(s)" in first.content
+    assert not second.ok and "0 more time(s)" in second.content
+    assert third.ok and "goes to review" in third.content
+    assert submission.repairs == MAX_REPAIRS == 2
+    assert [(v.field, v.rule) for v in submission.violations] == [
+        ("rams_aspects", Rule.NOT_ALLOWED)
+    ]
+    assert submission.needs_review and submission.attempts == 3
+
+
+def test_repaired_manifest_is_accepted_clean(packs):
+    submission = Submission()
+    registry = submit_tool(packs["railway"], submission)
+    wrong = gold_entries()
+    wrong["publication_year"] = {"value": "2019", "quote": "2019", "page": 1}
+
+    assert not registry.run("submit_manifest", wrong).ok
+    assert registry.run("submit_manifest", gold_entries()).ok
+    assert submission.repairs == 1 and not submission.needs_review
+
+
+def test_missing_required_field_is_never_sent_back(packs):
+    submission = Submission()
+    arguments = gold_entries()
+    arguments["research_method"] = {"value": None, "quote": None, "page": None}
+
+    result = submit_tool(packs["railway"], submission).run("submit_manifest", arguments)
+
+    assert result.ok and "'research_method': required field is null" in result.content
+    assert submission.repairs == 0
+    assert submission.needs_review
+
+
+def test_prompt_states_the_repair_limit(packs):
+    prompt = build_system_prompt(packs["cancer"])
+
+    assert "at most 2 times" in prompt
+    assert "Never fill a field just to clear an" in prompt

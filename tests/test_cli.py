@@ -550,3 +550,58 @@ def test_validate_missing_file_exits_with_code_2(tmp_path, capsys):
 
     assert code == 2
     assert "cannot read" in capsys.readouterr().err
+
+
+# ---- repair (#17) ---------------------------------------------------------------------------
+
+
+def railway_paper(tmp_path):
+    document = tmp_path / "paper.txt"
+    document.write_text("A readable abstract about railway signalling. " * 5)
+    return document
+
+
+def test_missing_required_fields_end_in_review_without_asking(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cli, "is_interactive", lambda: True)  # even with someone at a terminal
+    client = fake_agent(monkeypatch, submit("railway", title="Railway signalling"))
+
+    code = cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
+
+    result = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert tool_names(client.requests[0]) == [
+        "read_pages",
+        "search_document",
+        "submit_manifest",
+    ]
+    assert result["needs_review"] is True
+    assert result["repairs"] == 0
+    assert "clarifications" not in result
+
+
+def test_wrong_value_is_sent_back_and_repaired(tmp_path, monkeypatch, capsys):
+    from fakes import reply, tool_use
+
+    manifest = json.loads(GOLD_RAILWAY.read_text())["manifest"]
+    good = {
+        name: {"value": value, "quote": None, "page": None}
+        if value is None
+        else {"value": value, "quote": "a quote", "page": 1}
+        for name, value in manifest.items()
+    }
+    bad = {**good, "rams_aspects": {"value": ["punctuality"], "quote": "on time", "page": 1}}
+    client = fake_agent(
+        monkeypatch,
+        reply(tool_use("submit_manifest", bad, "first"), stop_reason="tool_use"),
+        reply(tool_use("submit_manifest", good, "second"), stop_reason="tool_use"),
+    )
+
+    cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
+
+    result = json.loads(capsys.readouterr().out)
+    sent_back = client.requests[1]["messages"][-1]["content"][0]
+    assert sent_back["is_error"] is True
+    assert "'rams_aspects': item 1: 'punctuality'" in sent_back["content"]
+    assert result["repairs"] == 1
+    assert result["needs_review"] is False
+    assert result["validation"] == {"valid": True, "errors": []}

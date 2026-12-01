@@ -236,16 +236,20 @@ def main(argv: list[str] | None = None) -> int:
     if routing.passed:
         pack = packs[routing.details["domain"]]
         print(f"domain: {pack.name} ({routing.details['domain_source']})", file=sys.stderr)
-        registry.register(make_submit_manifest_tool(document, submission, lambda: pack, pack))
+
+        def resolve_pack():
+            return pack
     else:
         pack = None
         selection = DomainSelection(candidates=tuple(routing.details["candidates"]))
         registry.register(make_select_domain_tool(selection, packs))
-        # Fails until the agent has chosen a domain (DomainSelection.require).
-        registry.register(
-            make_submit_manifest_tool(document, submission, lambda: packs[selection.require()])
-        )
         print(f"note: {routing.message}; the agent will choose", file=sys.stderr)
+
+        def resolve_pack():
+            # Fails until the agent has chosen a domain (DomainSelection.require).
+            return packs[selection.require()]
+
+    registry.register(make_submit_manifest_tool(document, submission, resolve_pack, pack))
 
     try:
         run_agent(
@@ -280,11 +284,10 @@ def main(argv: list[str] | None = None) -> int:
         "domain_source": routing.details["domain_source"],
         "manifest": submission.manifest,
         "evidence": submission.evidence,
-        # Checked by code against the domain pack (#15). An invalid manifest is still
-        # printed: fixing it is the repair loop's job (#17), or a reviewer's.
-        "validation": report(
-            validate_manifest(submission.manifest, packs[submission.domain].fields)
-        ),
+        # Checked by code inside submit_manifest (#15, #17): what is left after the repairs.
+        "validation": report(submission.violations),
+        "needs_review": submission.needs_review,
+        "repairs": submission.repairs,
     }
     print(json.dumps(output, indent=2, ensure_ascii=False))
     return 0
