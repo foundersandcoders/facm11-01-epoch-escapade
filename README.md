@@ -64,19 +64,24 @@ The agent then reads the document through two tools, `read_pages` and `search_do
 Its system prompt holds every field of the domain from `fields.yaml`: its question, the
 evidence to look for, the labelling conventions for hard cases and the allowed values. It answers with the `submit_manifest` tool: for each field a value, a
 quote copied from the document and the page number, or null when the document does not
-establish the field. The tool checks the shape of the answer, and the run ends when it is
-accepted.
+establish the field. The tool checks the shape of the answer and validates the values,
+and the run ends when it accepts the manifest.
+
+Wrong values (one outside the allowed list, a malformed DOI) are sent back to the agent to
+fix, at most twice; then the manifest is accepted as it is and marked `needs_review`. A
+required field the document does not establish is never sent back, since that would push
+the model to guess, and the agent never asks you about it: the field stays null and the run
+is marked `needs_review`, for a reviewer.
 
 The manifest is printed to stdout as JSON (document, domain, where the domain came from,
-manifest, evidence and validation), so it can be piped or saved with `> result.json`. The
-turn-by-turn log goes to stderr. A run where the agent never submits a manifest exits with
-status 1.
+manifest, evidence, validation, `needs_review` and the number of repairs), so it can be piped or saved with `> result.json`. The turn-by-turn log goes to
+stderr. A run where the agent never submits a manifest exits with status 1.
 
 The `validation` block comes from the validator, which checks the manifest against the
 domain pack with no LLM: required fields, allowed values, types, formats (URL, DOI, date),
-lengths and list sizes. Each problem is reported as `{field, rule, message}`. An invalid
-manifest is still printed, for the repair loop (#17) or a reviewer to fix. The same check
-runs on its own, for a manifest file or a saved `extract` result:
+lengths and list sizes. Each problem is reported as `{field, rule, message}`; the block
+shows what is left after the repairs. The same check runs on its own, for a manifest file or
+a saved `extract` result:
 
 ```bash
 metadata-assistant validate result.json            # domain read from the file

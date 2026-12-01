@@ -4,10 +4,12 @@ The agent reads the document through the document tools, then calls ``submit_man
 with one entry per field of the domain: ``{value, quote, page}``. The run ends as soon as
 the tool accepts a manifest.
 
-The tool checks only the shape of what it receives: every field present, nothing extra,
-and a quote and an existing page for every filled value. Whether the values are allowed
-(#15), whether each quote really is on its page (#16) and the bounded repair loop (#17) are
-separate steps, so each can be tested on its own.
+The tool first checks the shape of what it receives: every field present, nothing extra,
+and a quote and an existing page for every filled value. Then it runs the validator (#15).
+Wrong values are sent back to the agent to repair, at most ``MAX_REPAIRS`` times; after that
+the manifest is accepted with its errors and goes to review (#17). A required field left
+null is never sent back: that would push the model to guess. It stays null, for a reviewer.
+Whether each quote really is on its page is #16.
 
 The taxonomy (each field's ``options`` in ``fields.yaml``) always goes to the model in full:
 rendered, it is about 1,800 tokens for cancer and 1,400 for railway.
@@ -16,16 +18,18 @@ rendered, it is about 1,800 tokens for cancer and 1,400 for railway.
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from metadata_assistant.document import Document
 from metadata_assistant.domains import DomainPack
 from metadata_assistant.fields import FieldSpec, value_schema
 from metadata_assistant.tools import Tool
+from metadata_assistant.validator import Rule, Violation, validate_manifest
 
 MAX_QUOTE_CHARS = 500
 ENTRY_KEYS = ("value", "quote", "page")
+MAX_REPAIRS = 2  # times wrong values are sent back to the agent (#17)
 
 _ROLE = """<role>
 You extract catalogue metadata from one document. You answer a fixed list of fields, each
@@ -59,9 +63,11 @@ decide and call select_domain once. Its result describes the domain and lists th
 extract. If the document belongs to none of the candidates, choose 'none' and stop.
 </domain>"""
 
-_OUTPUT = """<output>
-When every field is decided, call submit_manifest with one entry per field. It checks the
-shape of your answer: if it reports errors, fix them and call it again. The run ends when it
+_OUTPUT = f"""<output>
+When every field is decided, call submit_manifest with one entry per field. It checks your
+answer against the field list. If it reports errors, fix the values it names and call it
+again; it sends errors back at most {MAX_REPAIRS} times. Never fill a field just to clear an
+error: a required field the document does not establish stays null. The run ends when it
 accepts the manifest.
 </output>"""
 
@@ -127,7 +133,9 @@ class SubmissionError(ValueError):
 
 
 def check_submission(
-    arguments: dict[str, Any], fields: Sequence[FieldSpec], page_count: int
+    arguments: dict[str, Any],
+    fields: Sequence[FieldSpec],
+    page_count: int,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any] | None]]:
     """Check the shape of a submission and split it into the manifest and its evidence.
 
@@ -182,10 +190,18 @@ class Submission:
     manifest: dict[str, Any] | None = None
     evidence: dict[str, dict[str, Any] | None] | None = None
     attempts: int = 0  # every call, accepted or not, for the trace
+    repairs: int = 0  # submissions sent back for wrong values
+    violations: list[Violation] = field(default_factory=list)  # left in the accepted manifest
 
     @property
     def submitted(self) -> bool:
         return self.manifest is not None
+
+    @property
+    def needs_review(self) -> bool:
+        """Accepted with problems: a required field left null, or values still wrong after
+        the repairs ran out."""
+        return bool(self.violations)
 
 
 def make_submit_manifest_tool(
@@ -193,6 +209,7 @@ def make_submit_manifest_tool(
     submission: Submission,
     resolve_pack: Callable[[], DomainPack],
     known_pack: DomainPack | None = None,
+    max_repairs: int = MAX_REPAIRS,
 ) -> Tool:
     """``submit_manifest``, a terminal tool: the run ends when it accepts a manifest.
 
@@ -200,6 +217,9 @@ def make_submit_manifest_tool(
     chose the domain, it calls ``DomainSelection.require()``, so the tool fails until a
     domain is chosen. ``known_pack``, when the domain is already known, puts the domain's
     fields and allowed values in the tool's input schema.
+
+    Wrong values are sent back at most ``max_repairs`` times; the next submission is
+    accepted with its violations recorded. Missing required fields are never sent back.
     """
     n = document.page_count
 
@@ -209,13 +229,32 @@ def make_submit_manifest_tool(
             raise ValueError("a manifest was already accepted")
         pack = resolve_pack()
         manifest, evidence = check_submission(arguments, pack.fields, n)
+
+        violations = validate_manifest(manifest, pack.fields)
+        wrong = [v for v in violations if v.rule is not Rule.MISSING_REQUIRED]
+        if wrong and submission.repairs < max_repairs:
+            submission.repairs += 1
+            left = max_repairs - submission.repairs
+            raise SubmissionError(
+                [f"'{v.field}': {v.message}" for v in wrong]
+                + [
+                    f"Fix these values and submit again ({left} more time(s) after this; "
+                    "then the manifest is accepted as it is and goes to review)."
+                ]
+            )
+
         submission.domain, submission.manifest, submission.evidence = (
             pack.name,
             manifest,
             evidence,
         )
+        submission.violations = violations
         filled = sum(1 for e in evidence.values() if e is not None)
-        return f"Manifest accepted: {filled} of {len(manifest)} fields filled."
+        accepted = f"Manifest accepted: {filled} of {len(manifest)} fields filled."
+        if violations:
+            problems = "; ".join(f"'{v.field}': {v.message}" for v in violations)
+            accepted += f" It goes to review: {problems}."
+        return accepted
 
     fields = known_pack.fields if known_pack is not None else None
     return Tool(
@@ -225,7 +264,8 @@ def make_submit_manifest_tool(
             "the document establishes, give a quote copied exactly from the page (at most "
             f"{MAX_QUOTE_CHARS} characters) and its page number. When the document does not "
             "establish a field, set value, quote and page to null; never guess. If the tool "
-            "reports errors, fix them and call it again. The run ends when it accepts."
+            "reports errors, fix the values it names and call it again. The run ends when it "
+            "accepts."
         ),
         input_schema=submission_schema(fields, n),
         func=submit_manifest,
