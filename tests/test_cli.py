@@ -1,6 +1,7 @@
 import importlib
 import json
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -469,3 +470,83 @@ def test_submitting_before_choosing_the_domain_is_refused(tmp_path, monkeypatch,
     early = client.requests[1]["messages"][-1]["content"][0]
     assert early["is_error"] is True
     assert "call select_domain first" in early["content"]
+
+
+# ---- validation (#15) -----------------------------------------------------------------------
+
+GOLD_RAILWAY = Path(__file__).resolve().parent / "gold" / "railway" / "railway-01.json"
+
+
+def test_extract_output_carries_the_validation_report(tmp_path, monkeypatch, capsys):
+    # Only the title is filled, so the other required railway fields are reported missing.
+    fake_agent(monkeypatch, submit("railway", title="Railway signalling"))
+    document = tmp_path / "paper.txt"
+    document.write_text("A readable abstract about railway signalling. " * 5)
+
+    code = cli.main(["extract", str(document), "--classification", "public"])
+
+    validation = json.loads(capsys.readouterr().out)["validation"]
+    assert code == 0  # an invalid manifest is still printed, for repair or review
+    assert validation["valid"] is False
+    missing = {"field": "publication_year", "rule": "missing_required"}
+    assert {**missing, "message": "required field is null"} in validation["errors"]
+    assert all(e["field"] != "title" for e in validation["errors"])
+
+
+def write_json(tmp_path, data, name="manifest.json"):
+    path = tmp_path / name
+    path.write_text(data if isinstance(data, str) else json.dumps(data))
+    return path
+
+
+def test_validate_accepts_a_valid_manifest(tmp_path, capsys):
+    manifest = json.loads(GOLD_RAILWAY.read_text())["manifest"]
+
+    code = cli.main(["validate", str(write_json(tmp_path, manifest)), "--domain", "railway"])
+
+    assert code == 0
+    assert json.loads(capsys.readouterr().out) == {"domain": "railway", "valid": True, "errors": []}
+
+
+def test_validate_reads_the_domain_from_extract_output(tmp_path, capsys):
+    manifest = json.loads(GOLD_RAILWAY.read_text())["manifest"]
+    manifest["rams_aspects"] = ["punctuality"]
+    path = write_json(tmp_path, {"document": "x.pdf", "domain": "railway", "manifest": manifest})
+
+    code = cli.main(["validate", str(path)])
+
+    result = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert result["domain"] == "railway"
+    assert [(e["field"], e["rule"]) for e in result["errors"]] == [("rams_aspects", "not_allowed")]
+
+
+def test_validate_reports_invalid_json(tmp_path, capsys):
+    code = cli.main(["validate", str(write_json(tmp_path, '{"title": ')), "--domain", "cancer"])
+
+    result = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert result["errors"][0]["rule"] == "invalid_json"
+
+
+@pytest.mark.parametrize(
+    ("args", "message"),
+    [
+        ([], "give --domain"),
+        (["--domain", "astronomy"], "not supported"),
+    ],
+)
+def test_validate_without_a_known_domain_exits_with_code_2(tmp_path, capsys, args, message):
+    path = write_json(tmp_path, {"title": "A"})
+
+    code = cli.main(["validate", str(path), *args])
+
+    assert code == 2
+    assert message in capsys.readouterr().err
+
+
+def test_validate_missing_file_exits_with_code_2(tmp_path, capsys):
+    code = cli.main(["validate", str(tmp_path / "nope.json"), "--domain", "cancer"])
+
+    assert code == 2
+    assert "cannot read" in capsys.readouterr().err

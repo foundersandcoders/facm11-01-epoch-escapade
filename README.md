@@ -68,10 +68,24 @@ establish the field. The tool checks the shape of the answer, and the run ends w
 accepted.
 
 The manifest is printed to stdout as JSON (document, domain, where the domain came from,
-manifest and evidence), so it can be piped or saved with `> result.json`. The turn-by-turn
-log goes to stderr. A run where the agent never submits a manifest exits with status 1.
-Checking the values against the schema, checking the quotes and writing the output files
-come with the week-3 issues.
+manifest, evidence and validation), so it can be piped or saved with `> result.json`. The
+turn-by-turn log goes to stderr. A run where the agent never submits a manifest exits with
+status 1.
+
+The `validation` block comes from the validator, which checks the manifest against the
+domain pack with no LLM: required fields, allowed values, types, formats (URL, DOI, date),
+lengths and list sizes. Each problem is reported as `{field, rule, message}`. An invalid
+manifest is still printed, for the repair loop (#17) or a reviewer to fix. The same check
+runs on its own, for a manifest file or a saved `extract` result:
+
+```bash
+metadata-assistant validate result.json            # domain read from the file
+metadata-assistant validate manifest.json --domain cancer
+```
+
+It prints `{domain, valid, errors}` and exits with 0 when the manifest is valid, 1 when it
+is not, and 2 when it cannot be checked. Checking the quotes and writing the output files
+come with the next week-3 issues.
 
 | Setting | Environment variable | Default |
 | --- | --- | --- |
@@ -103,6 +117,7 @@ src/metadata_assistant/   the Python package
   domains.py              domain packs: loads domain.yaml and fields.yaml
   router.py               domain router: keyword rules, and the agent's select_domain tool
   extraction.py           extraction skill: the system prompt and the submit_manifest tool
+  validator.py            manifest validator: checks a manifest against its domain pack, no LLM
   policy.py               confidentiality levels, policy table, markings and evidence (ADR 0001, 0002)
   config.py               model and limits
   cli.py                  the `metadata-assistant` command
