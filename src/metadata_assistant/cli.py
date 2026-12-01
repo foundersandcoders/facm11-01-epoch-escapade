@@ -1,4 +1,5 @@
-"""Command-line entry point: ``metadata-assistant extract <file>``.
+"""Command-line entry point: ``metadata-assistant extract <file>`` and
+``metadata-assistant validate <manifest.json>``.
 
 This is the only place that creates the real API client.
 """
@@ -35,6 +36,7 @@ from metadata_assistant.router import (
     route,
 )
 from metadata_assistant.tools import ToolRegistry, make_document_tools
+from metadata_assistant.validator import report, validate_json, validate_manifest
 
 
 def build_registry(document: Document, allowed: frozenset[str] | set[str]) -> ToolRegistry:
@@ -140,11 +142,55 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Never ask questions; block instead. Implied when input is not a terminal",
     )
+    validate = commands.add_parser(
+        "validate", help="Check a manifest against its domain pack, with no LLM"
+    )
+    validate.add_argument(
+        "path",
+        type=Path,
+        help="A manifest JSON file, or the JSON printed by 'extract' (its domain is then read "
+        "from the file)",
+    )
+    validate.add_argument("--domain", help="Domain pack to check against (e.g. cancer)")
     return parser
+
+
+def validate_file(path: Path, domain: str | None) -> int:
+    """``validate``: print the validation report as JSON. Exit 0 when the manifest is
+    valid, 1 when it is not, 2 when it cannot be checked (no file, unknown domain)."""
+    try:
+        text = path.read_text()
+    except OSError as e:
+        print(f"error: cannot read {path}: {e.strerror}", file=sys.stderr)
+        return 2
+    packs = load_packs()
+
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        data = None
+    # The output of 'extract' wraps the manifest and names its domain.
+    if isinstance(data, dict) and isinstance(data.get("manifest"), dict):
+        domain = domain or data.get("domain")
+        data = data["manifest"]
+    if domain is None:
+        print("error: give --domain (the file does not name its domain)", file=sys.stderr)
+        return 2
+    if domain not in packs:
+        known = ", ".join(sorted(packs))
+        print(f"error: domain '{domain}' is not supported (supported: {known})", file=sys.stderr)
+        return 2
+
+    fields = packs[domain].fields
+    violations = validate_json(text, fields) if data is None else validate_manifest(data, fields)
+    print(json.dumps({"domain": domain, **report(violations)}, indent=2, ensure_ascii=False))
+    return 0 if not violations else 1
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    if args.command == "validate":
+        return validate_file(args.path, args.domain)
 
     path: Path = args.path
     for gate in (
@@ -234,6 +280,11 @@ def main(argv: list[str] | None = None) -> int:
         "domain_source": routing.details["domain_source"],
         "manifest": submission.manifest,
         "evidence": submission.evidence,
+        # Checked by code against the domain pack (#15). An invalid manifest is still
+        # printed: fixing it is the repair loop's job (#17), or a reviewer's.
+        "validation": report(
+            validate_manifest(submission.manifest, packs[submission.domain].fields)
+        ),
     }
     print(json.dumps(output, indent=2, ensure_ascii=False))
     return 0
