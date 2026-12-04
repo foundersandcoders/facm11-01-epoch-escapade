@@ -26,6 +26,8 @@ def test_package_imports_without_an_api_key(monkeypatch):
         "domains",
         "router",
         "extraction",
+        "evidence",
+        "pipeline",
     ):
         importlib.import_module(f"metadata_assistant.{module}")
 
@@ -301,9 +303,10 @@ def submit(domain, title="Cancer risk among railway workers", call_id="submit"):
     from metadata_assistant.domains import load_packs
 
     arguments = {
-        f.name: {"value": None, "quote": None, "page": None} for f in load_packs()[domain].fields
+        f.name: {"value": None, "quote": None, "page": None, "basis": None}
+        for f in load_packs()[domain].fields
     }
-    arguments["title"] = {"value": title, "quote": title, "page": 1}
+    arguments["title"] = {"value": title, "quote": title, "page": 1, "basis": "stated"}
     return reply(tool_use("submit_manifest", arguments, call_id), stop_reason="tool_use")
 
 
@@ -329,7 +332,7 @@ def test_off_topic_document_is_blocked_before_any_llm_call(tmp_path, monkeypatch
 
 
 def test_clear_document_is_routed_by_the_rules(tmp_path, monkeypatch, capsys):
-    client = fake_agent(monkeypatch, submit("railway"))
+    client = fake_agent(monkeypatch, submit("railway", title="Railway signalling"))
     document = tmp_path / "paper.txt"
     document.write_text("A readable abstract about railway signalling. " * 5)
 
@@ -380,8 +383,8 @@ def test_ambiguous_document_goes_to_the_agent_without_asking(
     result = json.loads(out)
     assert (result["domain"], result["domain_source"]) == ("railway", "llm")
     assert "select_domain" in tool_names(client.requests[0])
-    assert "call select_domain once" in client.requests[0]["system"]
-    assert "<fields>" not in client.requests[0]["system"]  # no default taxonomy
+    assert "call select_domain once" in client.requests[0]["system"][0]["text"]
+    assert "<fields>" not in client.requests[0]["system"][0]["text"]  # no default taxonomy
 
 
 def test_agent_choosing_none_blocks_the_run(tmp_path, monkeypatch, capsys):
@@ -419,15 +422,15 @@ def test_choice_outside_the_candidates_is_refused_and_reported(tmp_path, monkeyp
 
 
 def test_prompt_and_tool_come_from_the_domain_pack(tmp_path, monkeypatch, capsys):
-    client = fake_agent(monkeypatch, submit("railway"))
+    client = fake_agent(monkeypatch, submit("railway", title="Railway signalling"))
     document = tmp_path / "paper.txt"
     document.write_text("A readable abstract about railway signalling. " * 5)
 
     cli.main(["extract", str(document), "--classification", "public"])
 
     request = client.requests[0]
-    assert "<domain_description>" in request["system"]
-    assert "### subsystems" in request["system"]
+    assert "<domain_description>" in request["system"][0]["text"]
+    assert "### subsystems" in request["system"][0]["text"]
     submit_tool = next(t for t in request["tools"] if t["name"] == "submit_manifest")
     assert "subsystems" in submit_tool["input_schema"]["properties"]
 
@@ -442,7 +445,13 @@ def test_stdout_holds_only_the_manifest_json(tmp_path, monkeypatch, capsys):
     result = json.loads(capsys.readouterr().out)
     assert result["document"] == "paper.txt"
     assert result["manifest"]["title"] == "Railway signalling"
-    assert result["evidence"]["title"] == {"quote": "Railway signalling", "page": 1}
+    assert result["evidence"]["title"] == {
+        "quote": "Railway signalling",
+        "page": 1,
+        "basis": "stated",
+        "quote_found": True,
+        "value_in_quote": True,
+    }
     assert result["evidence"]["subsystems"] is None
 
 
@@ -552,7 +561,7 @@ def test_validate_missing_file_exits_with_code_2(tmp_path, capsys):
     assert "cannot read" in capsys.readouterr().err
 
 
-# ---- repair (#17) ---------------------------------------------------------------------------
+# ---- submission (#15, #16) -----------------------------------------------------------------
 
 
 def railway_paper(tmp_path):
@@ -572,36 +581,130 @@ def test_missing_required_fields_end_in_review_without_asking(tmp_path, monkeypa
     assert tool_names(client.requests[0]) == [
         "read_pages",
         "search_document",
+        "check_manifest",
         "submit_manifest",
     ]
     assert result["needs_review"] is True
-    assert result["repairs"] == 0
+    assert "repairs" not in result
     assert "clarifications" not in result
 
 
-def test_wrong_value_is_sent_back_and_repaired(tmp_path, monkeypatch, capsys):
+def test_wrong_value_is_accepted_and_sent_to_review(tmp_path, monkeypatch, capsys):
     from fakes import reply, tool_use
 
     manifest = json.loads(GOLD_RAILWAY.read_text())["manifest"]
-    good = {
-        name: {"value": value, "quote": None, "page": None}
+    quote = "A readable abstract"  # on page 1; every value is marked as a judgement from it
+    bad = {
+        name: {"value": None, "quote": None, "page": None, "basis": None}
         if value is None
-        else {"value": value, "quote": "a quote", "page": 1}
+        else {"value": value, "quote": quote, "page": 1, "basis": "inferred"}
         for name, value in manifest.items()
     }
-    bad = {**good, "rams_aspects": {"value": ["punctuality"], "quote": "on time", "page": 1}}
+    bad["rams_aspects"] = {
+        "value": ["punctuality"],
+        "quote": quote,
+        "page": 1,
+        "basis": "inferred",
+    }
     client = fake_agent(
-        monkeypatch,
-        reply(tool_use("submit_manifest", bad, "first"), stop_reason="tool_use"),
-        reply(tool_use("submit_manifest", good, "second"), stop_reason="tool_use"),
+        monkeypatch, reply(tool_use("submit_manifest", bad, "only"), stop_reason="tool_use")
     )
 
-    cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
+    code = cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
 
     result = json.loads(capsys.readouterr().out)
-    sent_back = client.requests[1]["messages"][-1]["content"][0]
-    assert sent_back["is_error"] is True
-    assert "'rams_aspects': item 1: 'punctuality'" in sent_back["content"]
-    assert result["repairs"] == 1
-    assert result["needs_review"] is False
-    assert result["validation"] == {"valid": True, "errors": []}
+    assert code == 0 and len(client.requests) == 1  # never sent back
+    assert result["manifest"]["rams_aspects"] == ["punctuality"]
+    assert result["failed_fields"] == ["rams_aspects"]
+    assert result["needs_review"] is True
+
+
+# ---- self-review and evidence (#16) ---------------------------------------------------------
+
+
+def test_agent_reviews_its_draft_then_submits(tmp_path, monkeypatch, capsys):
+    from fakes import reply, tool_use
+
+    draft = submit("railway", title="Railway signalling").content[0].input
+    draft["title"]["quote"] = "Railway signals"  # not in the document
+    fixed = submit("railway", title="Railway signalling").content[0].input
+    client = fake_agent(
+        monkeypatch,
+        reply(tool_use("read_pages", {"start": 1}, "read"), stop_reason="tool_use"),
+        reply(tool_use("check_manifest", draft, "check"), stop_reason="tool_use"),
+        reply(tool_use("submit_manifest", fixed, "submit"), stop_reason="tool_use"),
+    )
+
+    code = cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
+
+    result = json.loads(capsys.readouterr().out)
+    report = client.requests[2]["messages"][-1]["content"][0]
+    assert code == 0
+    assert report["is_error"] is False
+    assert "Review of draft 1. Nothing is submitted yet." in report["content"]
+    assert "'title': the quote is not on page 1" in report["content"]
+    assert "Coverage of the 1 pages: read in full: 1;" in report["content"]
+    assert result["drafts_checked"] == 1
+    assert result["coverage"] == {"page_count": 1, "pages_read": [1], "searches": []}
+    assert result["turns"] == 3
+    assert result["usage"]["input_tokens"] == 30
+
+
+def test_quote_not_on_its_page_fails_the_field_not_the_manifest(tmp_path, monkeypatch, capsys):
+    wrong = submit("railway", title="Railway timetables", call_id="s")
+    client = fake_agent(monkeypatch, wrong)
+
+    code = cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
+
+    result = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert result["manifest"]["title"] == "Railway timetables"
+    assert len(client.requests) == 1  # accepted on the first call, for review
+    assert "title" in result["failed_fields"]
+    assert result["evidence"]["title"]["quote_found"] is False
+    rules = {(e["field"], e["rule"]) for e in result["validation"]["errors"]}
+    assert ("title", "quote_not_found") in rules
+
+
+def test_email_addresses_are_removed_from_stored_quotes(tmp_path, monkeypatch, capsys):
+    from fakes import reply, tool_use
+
+    document = tmp_path / "paper.txt"
+    document.write_text(
+        "Railway signalling. " * 5 + "Correspondence: Ada Lovelace, ada@example.org"
+    )
+    arguments = submit("railway", title="Railway signalling").content[0].input
+    arguments["authors"] = {
+        "value": ["Ada Lovelace"],
+        "quote": "Correspondence: Ada Lovelace, ada@example.org",
+        "page": 1,
+        "basis": "stated",
+    }
+    fake_agent(monkeypatch, reply(tool_use("submit_manifest", arguments), stop_reason="tool_use"))
+
+    cli.main(["extract", str(document), "--classification", "public"])
+
+    result = json.loads(capsys.readouterr().out)
+    assert result["evidence"]["authors"]["quote"] == "Correspondence: Ada Lovelace, [email]"
+    assert result["evidence"]["authors"]["quote_found"] is True
+
+
+def test_validate_applies_the_domain_rules(tmp_path, capsys):
+    manifest = json.loads(GOLD_RAILWAY.read_text())["manifest"]
+    manifest["research_method"] = "incident investigation"  # but event_type is null
+
+    code = cli.main(["validate", str(write_json(tmp_path, manifest)), "--domain", "railway"])
+
+    result = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert [(e["field"], e["rule"]) for e in result["errors"]] == [("event_type", "domain_rule")]
+
+
+def test_bad_effort_setting_exits_with_code_2(tmp_path, monkeypatch, capsys):
+    fake_agent(monkeypatch)
+    monkeypatch.setenv("METADATA_ASSISTANT_EFFORT", "extreme")
+
+    code = cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
+
+    assert code == 2
+    assert "METADATA_ASSISTANT_EFFORT" in capsys.readouterr().err

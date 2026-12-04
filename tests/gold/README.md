@@ -52,7 +52,8 @@ labels still hold for the new file before you update the `sha256`.
 ## Labelling conventions
 
 - **Authors:** as printed in the byline, given names first, with group authors included
-  in byline order.
+  in byline order. No full stops: initials are separated by spaces ("D P Connolly" for
+  "D.P. Connolly"). Hyphens and apostrophes are part of the name and stay.
 - **`data_url`:** the canonical record URL of the primary dataset accession (e.g.
   `https://ega-archive.org/datasets/EGAD…`), even if the document prints only the
   accession number.

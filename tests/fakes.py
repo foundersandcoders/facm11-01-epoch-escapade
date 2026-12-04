@@ -12,8 +12,13 @@ def tool_use(name: str, arguments: dict, call_id: str = "call_1") -> SimpleNames
     return SimpleNamespace(type="tool_use", name=name, input=arguments, id=call_id)
 
 
-def reply(*blocks: SimpleNamespace, stop_reason: str = "end_turn") -> SimpleNamespace:
-    return SimpleNamespace(content=list(blocks), stop_reason=stop_reason)
+def reply(
+    *blocks: SimpleNamespace, stop_reason: str = "end_turn", usage: dict | None = None
+) -> SimpleNamespace:
+    usage = usage or {"input_tokens": 10, "output_tokens": 5}
+    return SimpleNamespace(
+        content=list(blocks), stop_reason=stop_reason, usage=SimpleNamespace(**usage)
+    )
 
 
 class FakeClient:
@@ -23,6 +28,8 @@ class FakeClient:
         self._replies = list(replies)
         self.requests: list[dict] = []
         self.messages = SimpleNamespace(create=self._create)
+        # The refusal fallback is a beta parameter, sent through the beta endpoint.
+        self.beta = SimpleNamespace(messages=self.messages)
 
     def _create(self, **request) -> SimpleNamespace:
         # Deep-copy: the loop keeps appending to the same messages list after the call.

@@ -1,15 +1,21 @@
-"""Extraction skill (#14): the system prompt and the ``submit_manifest`` tool.
+"""Extraction skill (#14): the system prompt, ``check_manifest`` and ``submit_manifest``.
 
-The agent reads the document through the document tools, then calls ``submit_manifest``
-with one entry per field of the domain: ``{value, quote, page}``. The run ends as soon as
-the tool accepts a manifest.
+The agent reads the document through the document tools and answers one entry per field
+of the domain: ``{value, quote, page, basis}``. ``basis`` says whether the value is
+``stated`` in the quote or ``inferred`` from it (#16).
 
-The tool first checks the shape of what it receives: every field present, nothing extra,
-and a quote and an existing page for every filled value. Then it runs the validator (#15).
-Wrong values are sent back to the agent to repair, at most ``MAX_REPAIRS`` times; after that
-the manifest is accepted with its errors and goes to review (#17). A required field left
-null is never sent back: that would push the model to guess. It stays null, for a reviewer.
-Whether each quote really is on its page is #16.
+The agent reviews its own work before it submits (#16). ``check_manifest`` takes a draft
+and reports, without ending the run, everything code can check: the shape, the validator
+and the domain rules (#15), whether each quote is on its page and each stated value in its
+quote (``evidence.py``), and what the agent has read so far (``ReadLog``). The agent decides
+what to do with the report: fix a value, read or search where an empty field could be, or
+submit. Nothing forces another round: it is the agent's call, within its turn budget.
+
+``submit_manifest`` ends the run. It runs the same checks and records what they find, but
+it never sends a well-formed manifest back: deciding whether the work is finished is the
+agent's call, made with ``check_manifest``. Problems left at submission fail their fields
+and send the run to review (#18). Only a malformed submission (a missing key, a value of
+the wrong shape) is refused, since there is nothing to record.
 
 The taxonomy (each field's ``options`` in ``fields.yaml``) always goes to the model in full:
 rendered, it is about 1,800 tokens for cancer and 1,400 for railway.
@@ -23,13 +29,13 @@ from typing import Any
 
 from metadata_assistant.document import Document
 from metadata_assistant.domains import DomainPack
+from metadata_assistant.evidence import BASES, redact_emails, verify_evidence
 from metadata_assistant.fields import FieldSpec, value_schema
-from metadata_assistant.tools import Tool
+from metadata_assistant.tools import ReadLog, Tool, page_ranges
 from metadata_assistant.validator import Rule, Violation, validate_manifest
 
 MAX_QUOTE_CHARS = 500
-ENTRY_KEYS = ("value", "quote", "page")
-MAX_REPAIRS = 2  # times wrong values are sent back to the agent (#17)
+ENTRY_KEYS = ("value", "quote", "page", "basis")
 
 _ROLE = """<role>
 You extract catalogue metadata from one document. You answer a fixed list of fields, each
@@ -51,6 +57,9 @@ _INSTRUCTIONS = f"""<instructions>
   value, quote and page to null. A null is better than a guess.
 - For every filled field, give a quote copied exactly from the page, at most
   {MAX_QUOTE_CHARS} characters, that shows the value, and the number of that page.
+- Say how the quote shows the value with basis: "stated" when the value is written in the
+  quote as you give it (a title, a number, a DOI), "inferred" when it is your judgement
+  from the quote (a study design, a research area, a URL built from an accession number).
 - Where a field lists allowed values, use exactly those strings. Use "other" only when no
   listed value fits.
 - Give values only for the listed fields. Do not include personal data beyond author
@@ -63,12 +72,23 @@ decide and call select_domain once. Its result describes the domain and lists th
 extract. If the document belongs to none of the candidates, choose 'none' and stop.
 </domain>"""
 
-_OUTPUT = f"""<output>
-When every field is decided, call submit_manifest with one entry per field. It checks your
-answer against the field list. If it reports errors, fix the values it names and call it
-again; it sends errors back at most {MAX_REPAIRS} times. Never fill a field just to clear an
-error: a required field the document does not establish stays null. The run ends when it
-accepts the manifest.
+_REVIEW = """<review>
+Review your own work before you submit. Call check_manifest with your draft: it checks in
+code that each quote is on its page, that each stated value is written in its quote, that
+values are allowed and consistent with the domain rules, and it shows which pages you have
+read and searched. It does not end the run.
+
+Use the report to decide what to do next. Fix what it reports. For each empty field, think
+about where this kind of document would state it (a data availability statement, a
+funding or licence notice, the back matter) and read or search there if you have not.
+Check again after real changes. Submit when the report shows nothing you can still fix
+from the document. Each turn shows how many turns you have left; keep enough to submit.
+</review>"""
+
+_OUTPUT = """<output>
+Finish by calling submit_manifest with one entry per field. It accepts the manifest as it
+is and ends the run: problems still in it are recorded and send it to review. Never fill a
+field just to clear an error: a required field the document does not establish stays null.
 </output>"""
 
 
@@ -77,7 +97,7 @@ def build_system_prompt(pack: DomainPack | None) -> str:
     known: the agent is told to choose it first, and ``select_domain`` returns the domain
     and its fields."""
     middle = pack.instructions() if pack is not None else _CHOOSE_DOMAIN
-    return "\n\n".join([_ROLE, _DOCUMENT_IS_DATA, _INSTRUCTIONS, middle, _OUTPUT])
+    return "\n\n".join([_ROLE, _DOCUMENT_IS_DATA, _INSTRUCTIONS, middle, _REVIEW, _OUTPUT])
 
 
 # ---- submit_manifest ---------------------------------------------------------------------
@@ -100,6 +120,12 @@ def _entry_schema(spec: FieldSpec | None, page_count: int) -> dict[str, Any]:
                 "description": "Text copied exactly from the page that shows the value.",
             },
             "page": {"type": ["integer", "null"], "minimum": 1, "maximum": page_count},
+            "basis": {
+                "type": ["string", "null"],
+                "enum": [*BASES, None],
+                "description": "stated: the value is written in the quote. inferred: it is "
+                "your judgement from the quote.",
+            },
         },
         "required": list(ENTRY_KEYS),
         "additionalProperties": False,
@@ -137,7 +163,8 @@ def check_submission(
     fields: Sequence[FieldSpec],
     page_count: int,
 ) -> tuple[dict[str, Any], dict[str, dict[str, Any] | None]]:
-    """Check the shape of a submission and split it into the manifest and its evidence.
+    """Check the shape of a submission and split it into the manifest and its evidence
+    (``{quote, page, basis}`` per filled field, ``None`` for an empty one).
 
     Raises ``SubmissionError`` listing every problem, so the agent can fix them all at once.
     """
@@ -162,7 +189,7 @@ def check_submission(
             errors.append(f"'{name}': " + "; ".join(p for p in parts if p))
             continue
 
-        value, quote, page = entry["value"], entry["quote"], entry["page"]
+        value, quote, page, basis = entry["value"], entry["quote"], entry["page"], entry["basis"]
         manifest[name] = value
         if value is None or value == []:
             evidence[name] = None
@@ -175,11 +202,92 @@ def check_submission(
             errors.append(f"'{name}' has a value but no page number")
         elif not 1 <= page <= page_count:
             errors.append(f"'{name}': page {page} does not exist (pages 1-{page_count})")
-        evidence[name] = {"quote": quote, "page": page}
+        if basis not in BASES:
+            errors.append(f"'{name}' has a value but no basis ({' or '.join(BASES)})")
+        evidence[name] = {"quote": quote, "page": page, "basis": basis}
 
     if errors:
         raise SubmissionError(errors)
     return manifest, evidence
+
+
+@dataclass
+class Draft:
+    """A manifest checked in full: the shape, the validator and domain rules, and the
+    evidence. ``evidence`` holds, per filled field, the quote, page and basis with the
+    facts the checks established (``quote_found``, ``value_in_quote``)."""
+
+    manifest: dict[str, Any]
+    evidence: dict[str, dict[str, Any] | None]
+    violations: list[Violation]
+
+    @property
+    def fixable(self) -> list[Violation]:
+        """Problems the agent can fix from the document. A required field left null is
+        not one: it may simply not be in the document."""
+        return [v for v in self.violations if v.rule is not Rule.MISSING_REQUIRED]
+
+
+def review_draft(arguments: dict[str, Any], pack: DomainPack, document: Document) -> Draft:
+    """Run every check code can make on a submission. Raises ``SubmissionError`` when the
+    shape is wrong, since nothing else can be checked then."""
+    manifest, evidence = check_submission(arguments, pack.fields, document.page_count)
+    violations = validate_manifest(manifest, pack.fields, pack.rules)
+    found, facts = verify_evidence(manifest, evidence, pack.fields, document)
+    order = {spec.name: i for i, spec in enumerate(pack.fields)}
+    violations = sorted(violations + found, key=lambda v: order.get(v.field, len(order)))
+    for name, entry in evidence.items():
+        if entry is not None:
+            entry.update(facts[name])
+    return Draft(manifest, evidence, violations)
+
+
+def format_review(
+    draft: Draft, pack: DomainPack, document: Document, log: ReadLog, number: int
+) -> str:
+    """The self-review report ``check_manifest`` returns to the agent."""
+    filled = [n for n, e in draft.evidence.items() if e is not None]
+    empty = [
+        f"{spec.name} (required)" if spec.required else spec.name
+        for spec in pack.fields
+        if draft.evidence.get(spec.name) is None
+    ]
+    inferred = [n for n in filled if draft.evidence[n]["basis"] == "inferred"]
+    fixable = draft.fixable
+
+    lines = [f"Review of draft {number}. Nothing is submitted yet."]
+    lines.append(f"Filled: {len(filled)} of {len(pack.fields)} fields.")
+    if fixable:
+        lines.append(f"Problems to fix ({len(fixable)}):")
+        lines += [f"- '{v.field}': {v.message}" for v in fixable]
+    else:
+        lines.append("Problems to fix: none found by the checks.")
+    if empty:
+        lines.append(f"Empty: {', '.join(empty)}.")
+    if inferred:
+        lines.append(
+            f"Judgements (basis inferred), which code cannot check: {', '.join(inferred)}. "
+            "Make sure each quote supports its value."
+        )
+
+    unseen = set(range(1, document.page_count + 1)) - log.pages_read
+    lines.append(
+        f"Coverage of the {document.page_count} pages: read in full: "
+        f"{page_ranges(log.pages_read)}; seen only in search results: "
+        f"{page_ranges(log.pages_in_search_results)}; never seen: "
+        f"{page_ranges(unseen - log.pages_in_search_results)}."
+    )
+    if log.searches:
+        shown = "; ".join(
+            f"'{q}' ({'p. ' + page_ranges(pages) if pages else 'no match'})"
+            for q, pages in log.searches[-10:]
+        )
+        lines.append(f"Searches: {shown}.")
+    lines.append(
+        "Next: fix the problems; look for the empty fields where the document would state "
+        "them, if you have not read there; then check again or call submit_manifest."
+    )
+    return "\n".join(lines)
 
 
 @dataclass
@@ -189,8 +297,7 @@ class Submission:
     domain: str | None = None
     manifest: dict[str, Any] | None = None
     evidence: dict[str, dict[str, Any] | None] | None = None
-    attempts: int = 0  # every call, accepted or not, for the trace
-    repairs: int = 0  # submissions sent back for wrong values
+    drafts: int = 0  # check_manifest calls: how much the agent reviewed its own work
     violations: list[Violation] = field(default_factory=list)  # left in the accepted manifest
 
     @property
@@ -199,9 +306,50 @@ class Submission:
 
     @property
     def needs_review(self) -> bool:
-        """Accepted with problems: a required field left null, or values still wrong after
-        the repairs ran out."""
+        """Accepted with problems: a required field left null, or a check that failed."""
         return bool(self.violations)
+
+    @property
+    def failed_fields(self) -> list[str]:
+        """Fields whose value or evidence failed a check (#16): the field fails, not the
+        manifest."""
+        return list(dict.fromkeys(v.field for v in self.violations if v.field is not None))
+
+
+def _submission_schema(document: Document, known_pack: DomainPack | None) -> dict[str, Any]:
+    fields = known_pack.fields if known_pack is not None else None
+    return submission_schema(fields, document.page_count)
+
+
+def make_check_manifest_tool(
+    document: Document,
+    submission: Submission,
+    resolve_pack: Callable[[], DomainPack],
+    log: ReadLog,
+    known_pack: DomainPack | None = None,
+) -> Tool:
+    """``check_manifest``: the agent's self-review. It runs every check on a draft and
+    reports the problems and the agent's coverage of the document. Not terminal."""
+
+    def check_manifest(**arguments: Any) -> str:
+        if submission.submitted:
+            raise ValueError("a manifest was already accepted")
+        pack = resolve_pack()
+        draft = review_draft(arguments, pack, document)
+        submission.drafts += 1
+        return format_review(draft, pack, document, log, submission.drafts)
+
+    return Tool(
+        name="check_manifest",
+        description=(
+            "Review a draft manifest before you submit it; the run goes on. Same input as "
+            "submit_manifest. Reports, from checks in code: quotes not found on their page, "
+            "stated values not written in their quote, values not allowed, domain rules "
+            "broken, empty fields, and which pages you have read and searched so far."
+        ),
+        input_schema=_submission_schema(document, known_pack),
+        func=check_manifest,
+    )
 
 
 def make_submit_manifest_tool(
@@ -209,7 +357,6 @@ def make_submit_manifest_tool(
     submission: Submission,
     resolve_pack: Callable[[], DomainPack],
     known_pack: DomainPack | None = None,
-    max_repairs: int = MAX_REPAIRS,
 ) -> Tool:
     """``submit_manifest``, a terminal tool: the run ends when it accepts a manifest.
 
@@ -218,56 +365,43 @@ def make_submit_manifest_tool(
     domain is chosen. ``known_pack``, when the domain is already known, puts the domain's
     fields and allowed values in the tool's input schema.
 
-    Wrong values are sent back at most ``max_repairs`` times; the next submission is
-    accepted with its violations recorded. Missing required fields are never sent back.
+    A well-formed manifest is always accepted, with its violations recorded; only a
+    malformed one is refused. Email addresses in quotes are replaced before the evidence
+    is stored.
     """
-    n = document.page_count
 
     def submit_manifest(**arguments: Any) -> str:
-        submission.attempts += 1
         if submission.submitted:
             raise ValueError("a manifest was already accepted")
         pack = resolve_pack()
-        manifest, evidence = check_submission(arguments, pack.fields, n)
-
-        violations = validate_manifest(manifest, pack.fields)
-        wrong = [v for v in violations if v.rule is not Rule.MISSING_REQUIRED]
-        if wrong and submission.repairs < max_repairs:
-            submission.repairs += 1
-            left = max_repairs - submission.repairs
-            raise SubmissionError(
-                [f"'{v.field}': {v.message}" for v in wrong]
-                + [
-                    f"Fix these values and submit again ({left} more time(s) after this; "
-                    "then the manifest is accepted as it is and goes to review)."
-                ]
-            )
-
+        draft = review_draft(arguments, pack, document)
+        for entry in draft.evidence.values():
+            if entry is not None:
+                entry["quote"] = redact_emails(entry["quote"])
         submission.domain, submission.manifest, submission.evidence = (
             pack.name,
-            manifest,
-            evidence,
+            draft.manifest,
+            draft.evidence,
         )
-        submission.violations = violations
-        filled = sum(1 for e in evidence.values() if e is not None)
-        accepted = f"Manifest accepted: {filled} of {len(manifest)} fields filled."
-        if violations:
-            problems = "; ".join(f"'{v.field}': {v.message}" for v in violations)
-            accepted += f" It goes to review: {problems}."
-        return accepted
+        submission.violations = draft.violations
+        # The run ends here, so this reply is for the log, not for the agent to act on.
+        filled = sum(1 for e in draft.evidence.values() if e is not None)
+        return (
+            f"Manifest accepted: {filled} of {len(draft.manifest)} fields filled; "
+            f"{len(draft.violations)} problem(s) recorded for review."
+        )
 
-    fields = known_pack.fields if known_pack is not None else None
     return Tool(
         name="submit_manifest",
         description=(
-            "Submit the manifest: one entry per field, each {value, quote, page}. For a value "
-            "the document establishes, give a quote copied exactly from the page (at most "
-            f"{MAX_QUOTE_CHARS} characters) and its page number. When the document does not "
-            "establish a field, set value, quote and page to null; never guess. If the tool "
-            "reports errors, fix the values it names and call it again. The run ends when it "
-            "accepts."
+            "Submit the manifest and end the run: one entry per field, each {value, quote, "
+            "page, basis}. For a value the document establishes, give a quote copied exactly "
+            f"from the page (at most {MAX_QUOTE_CHARS} characters), its page number, and "
+            "basis 'stated' or 'inferred'. When the document does not establish a field, set "
+            "all four to null; never guess. Review with check_manifest first: this tool "
+            "accepts the manifest as it is, and problems left in it go to review."
         ),
-        input_schema=submission_schema(fields, n),
+        input_schema=_submission_schema(document, known_pack),
         func=submit_manifest,
         terminal=True,
     )

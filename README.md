@@ -62,25 +62,45 @@ came from: `declared`, `rules` or the agent's choice and reason.
 
 The agent then reads the document through two tools, `read_pages` and `search_document`.
 Its system prompt holds every field of the domain from `fields.yaml`: its question, the
-evidence to look for, the labelling conventions for hard cases and the allowed values. It answers with the `submit_manifest` tool: for each field a value, a
-quote copied from the document and the page number, or null when the document does not
-establish the field. The tool checks the shape of the answer and validates the values,
-and the run ends when it accepts the manifest.
+evidence to look for, the labelling conventions for hard cases and the allowed values. For
+each field it gives a value, a quote copied from the document, the page number and a
+`basis`: `stated` when the value is written in the quote (a title, a number, a DOI),
+`inferred` when it is a judgement from the quote (a study design). A field the document
+does not establish is null.
 
-Wrong values (one outside the allowed list, a malformed DOI) are sent back to the agent to
-fix, at most twice; then the manifest is accepted as it is and marked `needs_review`. A
-required field the document does not establish is never sent back, since that would push
-the model to guess, and the agent never asks you about it: the field stays null and the run
-is marked `needs_review`, for a reviewer.
+**The agent reviews its own work before it submits.** `check_manifest` takes a draft and
+reports, without ending the run, everything code can check:
 
-The manifest is printed to stdout as JSON (document, domain, where the domain came from,
-manifest, evidence, validation, `needs_review` and the number of repairs), so it can be piped or saved with `> result.json`. The turn-by-turn log goes to
-stderr. A run where the agent never submits a manifest exits with status 1.
+- each quote is on its cited page, allowing for PDF text extraction (whitespace, case,
+  ligatures, hyphenation at line ends, accents pypdf puts before their letter);
+- each `stated` value is written in its quote: each item of a list, and numbers with or
+  without digit grouping ("202 562" for 202562);
+- the values are allowed, and consistent with the domain's rules (`domains/<name>/rules.py`);
+- which fields are empty, which values are judgements, and which pages the agent has read
+  in full, seen only in search results, or never seen.
+
+The agent decides what to do with the report: fix a value, read or search where an empty
+field could be, check again, or submit. Each turn it sees how many turns it has left.
+
+`submit_manifest` ends the run. It runs the same checks and accepts the manifest as it is:
+code never sends the work back, since deciding when it is finished is the agent's call,
+made with `check_manifest`. A problem left at submission fails its field, not the
+manifest: the field is listed in `failed_fields` and the run is marked `needs_review`. A
+required field the document does not establish stays null, and the agent never asks you
+about it: the run is marked `needs_review`, for a reviewer. Email addresses in quotes are replaced
+with `[email]` before they are stored.
+
+The result is printed to stdout as JSON, so it can be piped or saved with `> result.json`:
+the document, the domain and where it came from, the manifest, the evidence (quote, page,
+basis, and whether the quote was found and the value is in it), validation,
+`failed_fields`, `needs_review`, how many drafts the agent checked, its coverage of the document, the model, the turns and the tokens used. The
+turn-by-turn log goes to stderr. A run where the agent never submits a manifest exits with
+status 1.
 
 The `validation` block comes from the validator, which checks the manifest against the
 domain pack with no LLM: required fields, allowed values, types, formats (URL, DOI, date),
-lengths and list sizes. Each problem is reported as `{field, rule, message}`; the block
-shows what is left after the repairs. The same check runs on its own, for a manifest file or
+lengths, list sizes and the domain's rules. Each problem is reported as `{field, rule, message}`; the block
+shows what is left at submission. The same check runs on its own, for a manifest file or
 a saved `extract` result:
 
 ```bash
@@ -89,14 +109,20 @@ metadata-assistant validate manifest.json --domain cancer
 ```
 
 It prints `{domain, valid, errors}` and exits with 0 when the manifest is valid, 1 when it
-is not, and 2 when it cannot be checked. Checking the quotes and writing the output files
-come with the next week-3 issues.
+is not, and 2 when it cannot be checked. Writing the output files comes with #18.
+
+Each request caches the conversation so far (prompt caching), so pages already read are
+not paid in full again on later turns. With Claude Opus 5.5 and the other models that
+support it, a request the model declines is retried on another model by the API
+(server-side refusal fallback).
 
 | Setting | Environment variable | Default |
 | --- | --- | --- |
-| Model | `METADATA_ASSISTANT_MODEL` | `claude-sonnet-4-6` |
+| Model | `METADATA_ASSISTANT_MODEL` | `claude-opus-5-5` |
+| Effort (`low` to `max`) | `METADATA_ASSISTANT_EFFORT` | `high` |
+| Refusal fallback (`0` to turn off) | `METADATA_ASSISTANT_FALLBACKS` | on |
 | Max tokens per reply | `METADATA_ASSISTANT_MAX_TOKENS` | `16384` |
-| Max turns | `METADATA_ASSISTANT_MAX_TURNS` | `10` |
+| Max turns | `METADATA_ASSISTANT_MAX_TURNS` | `25` |
 | Max document size (MB) | `METADATA_ASSISTANT_MAX_FILE_MB` | `50` |
 | Max PDF pages | `METADATA_ASSISTANT_MAX_PAGES` | `200` |
 
@@ -116,12 +142,14 @@ CI runs the lint, the format check and the tests on every pull request.
 ```
 src/metadata_assistant/   the Python package
   agent.py                the agent loop (client is passed in; nothing runs on import)
-  tools.py                tool registry; the read_pages and search_document tools
+  tools.py                tool registry; read_pages and search_document, which record coverage
   document.py             document loader: text per page, from PDF or plain text
   gates.py                pre-flight gates run before the LLM: request, document, confidentiality
-  domains.py              domain packs: loads domain.yaml and fields.yaml
+  domains.py              domain packs: loads domain.yaml, fields.yaml and rules.py
   router.py               domain router: keyword rules, and the agent's select_domain tool
-  extraction.py           extraction skill: the system prompt and the submit_manifest tool
+  pipeline.py             one extraction run: registers the tools and runs the agent
+  extraction.py           extraction skill: the system prompt, check_manifest and submit_manifest
+  evidence.py             evidence checks: quote on its page, stated value in its quote
   validator.py            manifest validator: checks a manifest against its domain pack, no LLM
   policy.py               confidentiality levels, policy table, markings and evidence (ADR 0001, 0002)
   config.py               model and limits

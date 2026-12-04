@@ -3,13 +3,13 @@
 One folder per supported domain. Adding a domain means adding a folder here, not changing code.
 
 Each pack holds these files. A folder is a domain once it has `fields.yaml` and
-`domain.yaml`; `rules.py` arrives with issue #16.
+`domain.yaml`; `rules.py` is optional.
 
 | File | Purpose |
 | --- | --- |
 | `domain.yaml` | A one-line description and the keywords the domain router uses (#13) |
 | `fields.yaml` | One spec per manifest field: question, meaning, evidence, labelling conventions, type, allowed values. The single source of truth for the fields |
-| `rules.py` | Domain-specific checks run by the validator |
+| `rules.py` | Checks across fields, run by the validator (#16) |
 
 The manifest's JSON Schema and the per-field part of the prompt are **generated** from
 `fields.yaml` (`metadata_assistant.fields`), so a field is defined once and the validator
@@ -82,3 +82,26 @@ Differences from MOLE:
   `needs_review` if it is still wrong.
 - **`required` is explicit** instead of being implied by `answer_min = 0`.
 - **Every field states its evidence**, because the manifest reports evidence for each value.
+
+## Writing `rules.py`
+
+Rules are checks that span fields, which `fields.yaml` cannot express, such as "a review has
+no sample size". The file defines `RULES`, a list of functions. Each takes the manifest (a
+dict of field name to value) and yields `(field, message)` for each problem it finds:
+
+```python
+def review_has_no_sample_size(m):
+    if m.get("study_design") == "narrative review" and m.get("sample_size") is not None:
+        yield ("sample_size", "must be null for a narrative review")
+
+
+RULES = [review_has_no_sample_size]
+```
+
+- A rule sees only values that passed the field checks; a wrong value arrives as `None`,
+  so a rule can rely on each value's type.
+- The message goes back to the agent, which fixes the value or leaves it for review. Say
+  what is inconsistent, not what to change it to: the document decides that.
+- Every gold manifest must break no rule (`tests/test_rules.py`). Add a test for each rule.
+
+Both packs' rules are v0 drafts, to be signed off by their domain owners.

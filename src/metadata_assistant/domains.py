@@ -2,11 +2,13 @@
 
 A pack is a folder holding ``fields.yaml`` (the manifest fields with their labelling
 conventions, ``fields.py``) and ``domain.yaml`` (what the router needs: a one-line
-description and keywords). Adding a domain means adding a folder, not changing code.
+description and keywords), and optionally ``rules.py`` (checks across fields, run by the
+validator, #16). Adding a domain means adding a folder, not changing code.
 """
 
 from __future__ import annotations
 
+import importlib.util
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -19,10 +21,12 @@ from metadata_assistant.fields import (
     manifest_json_schema,
     render_field_instructions,
 )
+from metadata_assistant.validator import DomainRule
 
 DOMAINS_DIR = Path(__file__).resolve().parents[2] / "domains"
 
 PACK_FILES = ("fields.yaml", "domain.yaml")
+RULES_FILE = "rules.py"  # optional
 _DOMAIN_KEYS = {"description", "keywords"}
 
 
@@ -36,6 +40,7 @@ class DomainPack:
     description: str
     keywords: tuple[str, ...]
     fields: tuple[FieldSpec, ...]
+    rules: tuple[DomainRule, ...] = ()
 
     @property
     def schema(self) -> dict[str, Any]:
@@ -105,7 +110,26 @@ def load_pack(name: str, domains_dir: Path = DOMAINS_DIR) -> DomainPack:
         description=" ".join(description.split()),
         keywords=tuple(" ".join(k.split()) for k in keywords),
         fields=tuple(load_fields(folder / "fields.yaml")),
+        rules=load_rules(folder / RULES_FILE),
     )
+
+
+def load_rules(path: Path) -> tuple[DomainRule, ...]:
+    """The ``RULES`` list of a pack's ``rules.py``; none when the file does not exist."""
+    if not path.is_file():
+        return ()
+    spec = importlib.util.spec_from_file_location(f"domain_rules_{path.parent.name}", path)
+    if spec is None or spec.loader is None:
+        raise DomainPackError(f"{path}: cannot be loaded")
+    module = importlib.util.module_from_spec(spec)
+    try:
+        spec.loader.exec_module(module)
+    except Exception as e:  # noqa: BLE001 - any error in the file is a broken pack
+        raise DomainPackError(f"{path}: {type(e).__name__}: {e}") from e
+    rules = getattr(module, "RULES", None)
+    if not isinstance(rules, list | tuple) or not all(callable(r) for r in rules):
+        raise DomainPackError(f"{path}: must define RULES, a list of functions")
+    return tuple(rules)
 
 
 def load_packs(domains_dir: Path = DOMAINS_DIR) -> dict[str, DomainPack]:
