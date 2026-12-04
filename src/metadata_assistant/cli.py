@@ -1,5 +1,6 @@
 """Command-line entry point: ``metadata-assistant extract <file>``,
-``metadata-assistant validate <manifest.json>`` and ``metadata-assistant evaluate``.
+``metadata-assistant validate <manifest.json>``, ``metadata-assistant evaluate`` and
+``metadata-assistant trace <file>``.
 
 This is the only place that creates the real API client.
 """
@@ -13,9 +14,11 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from metadata_assistant import __version__
+from metadata_assistant.agent import print_event
 from metadata_assistant.config import AgentConfig, DocumentLimits
 from metadata_assistant.document import load_document
-from metadata_assistant.domains import load_packs
+from metadata_assistant.domains import DOMAINS_DIR, PACK_FILES, RULES_FILE, load_packs
 from metadata_assistant.gates import (
     GateResult,
     ReasonCode,
@@ -27,6 +30,7 @@ from metadata_assistant.pipeline import build_registry, run_extraction
 from metadata_assistant.policy import EVIDENCE_PAGES, Classification
 from metadata_assistant.review import build_review
 from metadata_assistant.router import resolve_selection, route
+from metadata_assistant.trace import Trace, format_trace, read_trace, sha256_of
 from metadata_assistant.validator import report, validate_json, validate_manifest
 
 __all__ = ["build_registry", "main"]
@@ -127,8 +131,16 @@ def build_parser() -> argparse.ArgumentParser:
     extract.add_argument(
         "--out",
         type=Path,
-        help="Folder to write manifest.json, evidence.json and review.json to. The evidence "
-        "quotes the document, so the folder inherits its confidentiality",
+        help="Folder to write manifest.json, evidence.json, review.json and the audit trace "
+        "(trace.jsonl) to. The evidence and the trace quote the document, so the folder "
+        "inherits its confidentiality",
+    )
+    extract.add_argument(
+        "--trace",
+        type=Path,
+        metavar="FILE",
+        help="Where to write the audit trace (default: trace.jsonl in --out, else a new file "
+        "in traces/)",
     )
     validate = commands.add_parser(
         "validate", help="Check a manifest against its domain pack, with no LLM"
@@ -160,6 +172,9 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="FOLDER",
         help="Score the saved results of an earlier run again, with no API call",
     )
+    show = commands.add_parser("trace", help="Print a saved audit trace, one line per event")
+    show.add_argument("path", type=Path, help="A trace file (.jsonl)")
+    show.add_argument("--full", action="store_true", help="Do not shorten long values")
     return parser
 
 
@@ -261,29 +276,118 @@ def main(argv: list[str] | None = None) -> int:
         return validate_file(args.path, args.domain)
     if args.command == "evaluate":
         return evaluate_gold(args)
+    if args.command == "trace":
+        return show_trace(args.path, args.full)
 
+    trace = open_trace(args)
+    code = 1
+    try:
+        code = extract(args, trace)
+    except Exception as e:  # recorded, then raised as before
+        trace.event("error", None, message=f"{type(e).__name__}: {e}")
+        raise
+    finally:
+        trace.event(
+            "run_end",
+            trace.elapsed_ms(),
+            outcome={0: "completed", 1: "failed", 2: "blocked"}.get(code, "failed"),
+            exit_code=code,
+            usage=trace.usage,
+        )
+        print(f"trace: {trace.path}", file=sys.stderr)
+    return code
+
+
+def open_trace(args: argparse.Namespace) -> Trace:
+    """The run's audit trace (#19): ``--trace``, else ``trace.jsonl`` in ``--out``, else a
+    new file in ``METADATA_ASSISTANT_TRACE_DIR`` (default ``traces/``)."""
+    if args.trace is not None:
+        return Trace(args.trace)
+    if args.out is not None:
+        return Trace(args.out / "trace.jsonl")
+    return Trace.in_folder(Path(os.environ.get("METADATA_ASSISTANT_TRACE_DIR", "traces")))
+
+
+def gate_event(trace: Trace, result: GateResult, ms: float) -> None:
+    trace.event(
+        "gate",
+        ms,
+        gate=result.gate,
+        passed=result.passed,
+        reason=result.reason,
+        message=result.message,
+        details=result.details,
+    )
+
+
+def taxonomy_event(trace: Trace, packs: dict[str, Any], domain: str) -> None:
+    """The taxonomy and manifest template used, with a hash of each file, so the exact
+    version behind a manifest can be found again."""
+    folder = DOMAINS_DIR / domain
+    files = [folder / name for name in (*PACK_FILES, RULES_FILE) if (folder / name).exists()]
+    trace.event(
+        "taxonomy",
+        None,
+        domain=domain,
+        fields=len(packs[domain].fields),
+        source=str(folder.relative_to(DOMAINS_DIR.parent)),  # no local path in the trace
+        files={f.name: sha256_of(f) for f in files},
+    )
+
+
+def extract(args: argparse.Namespace, trace: Trace) -> int:
+    """``extract``: every step is recorded in ``trace``. Returns the exit code."""
     path: Path = args.path
+    trace.event(
+        "run_start",
+        None,
+        command="extract",
+        arguments={
+            "domain": args.domain,
+            "classification": args.classification,
+            "no_input": args.no_input,
+            "out": args.out,
+        },
+        document={
+            "name": path.name,
+            "size_bytes": path.stat().st_size if path.is_file() else None,
+            "sha256": sha256_of(path) if path.is_file() else None,
+        },
+        model=os.environ.get("METADATA_ASSISTANT_MODEL") or AgentConfig().model,
+        version=__version__,
+    )
     for gate in (
         lambda: check_request(path, args.domain),
         lambda: check_document(path, DocumentLimits.from_env()),
     ):
-        result = gate()
+        with trace.timed() as t:
+            result = gate()
+        gate_event(trace, result, t["ms"])
         if not result.passed:
             print(f"error [{result.reason}]: {result.message}", file=sys.stderr)
             return 2
 
-    document = load_document(path)
-    confidentiality = check_confidentiality(args.classification, document)
+    with trace.timed() as t:
+        document = load_document(path)
+        confidentiality = check_confidentiality(args.classification, document)
     if (
         confidentiality.reason is ReasonCode.MISSING_CLASSIFICATION
         and not args.no_input
         and is_interactive()
     ):
+        gate_event(trace, confidentiality, t["ms"])  # the first decision, before asking
         choice = ask_classification(path, document.page_count)
+        trace.event(
+            "user_input",
+            None,
+            question="classification of the document",
+            answer=choice if isinstance(choice, str) else None,
+        )
         if isinstance(choice, GateResult):
             confidentiality = choice
         else:
             confidentiality = check_confidentiality(choice, document, declared_via="prompt")
+    gate_event(trace, confidentiality, t["ms"])
     if not confidentiality.passed:
         print(f"error [{confidentiality.reason}]: {confidentiality.message}", file=sys.stderr)
         return 2
@@ -291,16 +395,30 @@ def main(argv: list[str] | None = None) -> int:
     # The rules decide clear cases with no LLM call; a document between two domains goes
     # to the agent, in interactive and batch runs alike (#13).
     packs = load_packs()
-    routing = route(document, args.domain, packs)
+    with trace.timed() as t:
+        routing = route(document, args.domain, packs)
+    trace.event(
+        "route",
+        t["ms"],
+        passed=routing.passed,
+        domain=routing.details.get("domain"),
+        source=routing.details.get("domain_source"),
+        reason=routing.reason,
+        message=routing.message,
+        details=routing.details,
+    )
     if not routing.passed and routing.reason is not ReasonCode.AMBIGUOUS_DOMAIN:
         print(f"error [{routing.reason}]: {routing.message}", file=sys.stderr)
         return 2
 
     if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("error: ANTHROPIC_API_KEY is not set (see README, Setup)", file=sys.stderr)
+        message = "ANTHROPIC_API_KEY is not set (see README, Setup)"
+        trace.event("error", None, message=message)
+        print(f"error: {message}", file=sys.stderr)
         return 2
 
     if routing.passed:
+        taxonomy_event(trace, packs, routing.details["domain"])
         print(
             f"domain: {routing.details['domain']} ({routing.details['domain_source']})",
             file=sys.stderr,
@@ -311,8 +429,14 @@ def main(argv: list[str] | None = None) -> int:
     try:
         config = AgentConfig.from_env()
     except ValueError as e:
+        trace.event("error", None, message=str(e))
         print(f"error: {e}", file=sys.stderr)
         return 2
+
+    def on_event(event: dict[str, Any]) -> None:
+        print_event(event)
+        trace.agent_event(event)
+
     run = run_extraction(
         client=make_client(),
         document=document,
@@ -320,10 +444,12 @@ def main(argv: list[str] | None = None) -> int:
         packs=packs,
         allowed_tools=set(confidentiality.details["tools"]),
         config=config,
+        on_event=on_event,
     )
     usage = run.usage.as_dict()
     print(f"turns: {run.turns}, tokens: {usage}", file=sys.stderr)
     if run.error is not None:
+        trace.event("error", None, message=str(run.error), turns=run.turns)
         print(f"error: {run.error}", file=sys.stderr)
         return 1
 
@@ -331,14 +457,18 @@ def main(argv: list[str] | None = None) -> int:
     if selection is not None:
         routing = resolve_selection(selection, routing)
         if not routing.passed:
+            trace.event("error", None, message=routing.message, reason=routing.reason)
             print(f"error [{routing.reason}]: {routing.message}", file=sys.stderr)
             return 2
+        taxonomy_event(trace, packs, routing.details["domain"])
         print(
             f"domain: {routing.details['domain']} (chosen by the agent: {selection.reason})",
             file=sys.stderr,
         )
     if not submission.submitted:
-        print("error: the agent finished without submitting a manifest", file=sys.stderr)
+        message = "the agent finished without submitting a manifest"
+        trace.event("error", None, message=message)
+        print(f"error: {message}", file=sys.stderr)
         return 1
 
     # Computed in code from the evidence and validation facts (#18).
@@ -348,8 +478,19 @@ def main(argv: list[str] | None = None) -> int:
         submission.violations,
         routing.details["domain_source"],
     )
+    trace.event("validation", None, problems=[v.as_dict() for v in submission.violations])
+    trace.event(
+        "review",
+        None,
+        status=review["status"],
+        reasons=review["reasons"],
+        fields_to_review=review["fields_to_review"],
+        confidence={name: f["confidence"] for name, f in review["fields"].items()},
+        proposed_terms=review["proposed_terms"],
+    )
     output = {
         "document": path.name,
+        "run_id": trace.run_id,
         "domain": submission.domain,
         "domain_source": routing.details["domain_source"],
         "status": review["status"],
@@ -367,16 +508,31 @@ def main(argv: list[str] | None = None) -> int:
         "turns": run.turns,
         "usage": usage,
     }
+    written = ["stdout"]
     if args.out is not None:
         write_outputs(args.out, output)
+        written += [str(args.out / name) for name in OUTPUT_FILES]
         print(f"wrote manifest.json, evidence.json and review.json to {args.out}", file=sys.stderr)
+    trace.event("output", None, written=written, manifest=submission.manifest)
     print(json.dumps(output, indent=2, ensure_ascii=False))
     return 0
 
 
+def show_trace(path: Path, full: bool) -> int:
+    """``trace``: print a saved trace, one line per event."""
+    if not path.is_file():
+        print(f"error: no trace at {path}", file=sys.stderr)
+        return 2
+    print(format_trace(read_trace(path), limit=100_000 if full else 160))
+    return 0
+
+
+OUTPUT_FILES = ("manifest.json", "evidence.json", "review.json")
+
+
 def write_outputs(folder: Path, output: dict[str, Any]) -> None:
     """The three outputs of requirement §5, one file each (#18)."""
-    about = {k: output[k] for k in ("document", "domain", "domain_source")}
+    about = {k: output[k] for k in ("document", "run_id", "domain", "domain_source")}
     files = {
         "manifest.json": output["manifest"],
         "evidence.json": {**about, "evidence": output["evidence"]},
