@@ -138,6 +138,28 @@ not paid in full again on later turns. With Claude Opus 5.5 and the other models
 support it, a request the model declines is retried on another model by the API
 (server-side refusal fallback).
 
+### Evaluate on the gold set
+
+```bash
+metadata-assistant evaluate                          # all 20 gold documents
+metadata-assistant evaluate --only cancer-01 railway-08
+metadata-assistant evaluate --no-self-review         # the same run without check_manifest
+metadata-assistant evaluate --rescore runs/eval-<time>  # score saved results again, no API
+```
+
+Each gold document runs through the whole pipeline: gates, router, agent and review. The
+results are saved in `runs/eval-<time>/results/`, with `run.json` (model, effort,
+self-review) and `report.json`, so runs can be compared. The report prints, per domain,
+precision and recall per field, how right the review status was, and the turns and
+tokens used. A full run makes about 20 API calls of about $0.25 each.
+
+Fields are compared in code, with no LLM judge: exactly for allowed values, years, DOIs
+and numbers; after normalisation, or above 0.9 similarity, for free text such as titles
+and names; and item by item for lists. A null is not counted as a miss when the gold label
+says the document does not establish the value. For the review, `flagged fields were
+wrong` should be high, and `unflagged fields were wrong (missed)` should be close to 0:
+those are errors that would reach the catalogue unseen.
+
 | Setting | Environment variable | Default |
 | --- | --- | --- |
 | Model | `METADATA_ASSISTANT_MODEL` | `claude-opus-5-5` |
@@ -173,6 +195,7 @@ src/metadata_assistant/   the Python package
   extraction.py           extraction skill: the system prompt, check_manifest and submit_manifest
   evidence.py             evidence checks: quote on its page, stated value in its quote
   review.py               review status: per-field confidence and overall status, in code
+  evaluation.py           evaluation harness: runs the gold set and scores each field
   validator.py            manifest validator: checks a manifest against its domain pack, no LLM
   policy.py               confidentiality levels, policy table, markings and evidence (ADR 0001, 0002)
   config.py               model and limits
