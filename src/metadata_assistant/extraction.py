@@ -297,7 +297,6 @@ class Submission:
     domain: str | None = None
     manifest: dict[str, Any] | None = None
     evidence: dict[str, dict[str, Any] | None] | None = None
-    attempts: int = 0  # submit_manifest calls, accepted or not, for the trace
     drafts: int = 0  # check_manifest calls: how much the agent reviewed its own work
     violations: list[Violation] = field(default_factory=list)  # left in the accepted manifest
 
@@ -372,7 +371,6 @@ def make_submit_manifest_tool(
     """
 
     def submit_manifest(**arguments: Any) -> str:
-        submission.attempts += 1
         if submission.submitted:
             raise ValueError("a manifest was already accepted")
         pack = resolve_pack()
@@ -386,12 +384,12 @@ def make_submit_manifest_tool(
             draft.evidence,
         )
         submission.violations = draft.violations
+        # The run ends here, so this reply is for the log, not for the agent to act on.
         filled = sum(1 for e in draft.evidence.values() if e is not None)
-        accepted = f"Manifest accepted: {filled} of {len(draft.manifest)} fields filled."
-        if draft.violations:
-            problems = "; ".join(f"'{v.field}': {v.message}" for v in draft.violations)
-            accepted += f" It goes to review: {problems}."
-        return accepted
+        return (
+            f"Manifest accepted: {filled} of {len(draft.manifest)} fields filled; "
+            f"{len(draft.violations)} problem(s) recorded for review."
+        )
 
     return Tool(
         name="submit_manifest",

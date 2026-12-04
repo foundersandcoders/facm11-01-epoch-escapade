@@ -235,7 +235,6 @@ def test_tool_accepts_once_and_ends_the_run(packs):
     assert not second.ok and "already accepted" in second.content
     assert submission.submitted
     assert submission.domain == "railway"
-    assert submission.attempts == 2
 
 
 def test_rejected_submission_leaves_nothing_recorded(packs):
@@ -293,7 +292,7 @@ def test_valid_manifest_is_accepted_without_review(packs):
 
     result = submit_tool(packs["railway"], submission).run("submit_manifest", gold_entries())
 
-    assert result.ok and "goes to review" not in result.content
+    assert result.ok and "0 problem(s) recorded for review" in result.content
     assert submission.violations == [] and not submission.needs_review
 
 
@@ -309,13 +308,12 @@ def test_wrong_values_are_accepted_and_sent_to_review(packs):
 
     result = submit_tool(packs["railway"], submission).run("submit_manifest", arguments)
 
-    assert result.ok and "goes to review" in result.content
-    assert "'rams_aspects': item 1: 'punctuality'" in result.content
+    assert result.ok and "1 problem(s) recorded for review" in result.content
     assert [(v.field, v.rule) for v in submission.violations] == [
         ("rams_aspects", Rule.NOT_ALLOWED)
     ]
     assert submission.failed_fields == ["rams_aspects"]
-    assert submission.needs_review and submission.attempts == 1
+    assert submission.needs_review
 
 
 def test_malformed_submission_is_refused(packs):
@@ -335,7 +333,10 @@ def test_missing_required_field_is_accepted_for_review(packs):
 
     result = submit_tool(packs["railway"], submission).run("submit_manifest", arguments)
 
-    assert result.ok and "'research_method': required field is null" in result.content
+    assert result.ok and "1 problem(s) recorded for review" in result.content
+    assert [(v.field, v.rule) for v in submission.violations] == [
+        ("research_method", Rule.MISSING_REQUIRED)
+    ]
     assert submission.needs_review
 
 
@@ -445,7 +446,8 @@ def test_bad_evidence_is_accepted_and_fails_only_its_field(packs):
 
     result = submit_tool(pack, submission).run("submit_manifest", arguments)
 
-    assert result.ok and "'title': the quote is not on page 1" in result.content
+    assert result.ok
+    assert submission.violations[0].message.startswith("the quote is not on page 1")
     assert submission.failed_fields == ["title"]
     assert submission.evidence["title"]["quote_found"] is False
     assert submission.evidence["subsystems"]["quote_found"] is True
