@@ -24,6 +24,7 @@ from metadata_assistant.gates import (
 )
 from metadata_assistant.pipeline import build_registry, run_extraction
 from metadata_assistant.policy import EVIDENCE_PAGES, Classification
+from metadata_assistant.review import build_review
 from metadata_assistant.router import resolve_selection, route
 from metadata_assistant.validator import report, validate_json, validate_manifest
 
@@ -121,6 +122,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-input",
         action="store_true",
         help="Never ask questions; block instead. Implied when input is not a terminal",
+    )
+    extract.add_argument(
+        "--out",
+        type=Path,
+        help="Folder to write manifest.json, evidence.json and review.json to. The evidence "
+        "quotes the document, so the folder inherits its confidentiality",
     )
     validate = commands.add_parser(
         "validate", help="Check a manifest against its domain pack, with no LLM"
@@ -255,17 +262,25 @@ def main(argv: list[str] | None = None) -> int:
         print("error: the agent finished without submitting a manifest", file=sys.stderr)
         return 1
 
+    # Computed in code from the evidence and validation facts (#18).
+    review = build_review(
+        packs[submission.domain].fields,
+        submission.evidence,
+        submission.violations,
+        routing.details["domain_source"],
+    )
     output = {
         "document": path.name,
         "domain": submission.domain,
         "domain_source": routing.details["domain_source"],
+        "status": review["status"],
         "manifest": submission.manifest,
         "evidence": submission.evidence,
         # Checked by code inside submit_manifest (#15, #16): what is left at submission.
         # A field with a problem fails; the rest of the manifest stands.
         "validation": report(submission.violations),
         "failed_fields": submission.failed_fields,
-        "needs_review": submission.needs_review,
+        "review": review,
         # How the agent worked: its self-reviews, what it read, what it cost.
         "drafts_checked": submission.drafts,
         "coverage": {"page_count": document.page_count, **run.read_log.as_dict()},
@@ -273,8 +288,29 @@ def main(argv: list[str] | None = None) -> int:
         "turns": run.turns,
         "usage": usage,
     }
+    if args.out is not None:
+        write_outputs(args.out, output)
+        print(f"wrote manifest.json, evidence.json and review.json to {args.out}", file=sys.stderr)
     print(json.dumps(output, indent=2, ensure_ascii=False))
     return 0
+
+
+def write_outputs(folder: Path, output: dict[str, Any]) -> None:
+    """The three outputs of requirement §5, one file each (#18)."""
+    about = {k: output[k] for k in ("document", "domain", "domain_source")}
+    files = {
+        "manifest.json": output["manifest"],
+        "evidence.json": {**about, "evidence": output["evidence"]},
+        "review.json": {
+            **about,
+            **output["review"],
+            "validation": output["validation"],
+            "model": output["model"],
+        },
+    }
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, data in files.items():
+        (folder / name).write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":

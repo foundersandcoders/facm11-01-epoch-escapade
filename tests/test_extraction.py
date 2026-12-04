@@ -483,3 +483,99 @@ def test_prompt_asks_for_a_self_review_and_a_basis(packs):
     assert prompt.index("<review>") < prompt.index("<output>")
     assert "Call check_manifest with your draft" in prompt
     assert 'basis: "stated"' in prompt
+
+
+# ---- proposed vocabulary terms (#18) --------------------------------------------------------
+
+
+def with_other(pack, proposed, value="other"):
+    arguments = gold_entries()
+    arguments["research_method"] = {
+        "value": value,
+        "quote": "a quote",
+        "page": 1,
+        "basis": "inferred",
+        "proposed_term": proposed,
+    }
+    return arguments
+
+
+def test_schema_offers_proposed_term_only_on_fields_with_allowed_values(packs):
+    properties = submission_schema(packs["railway"].fields, PAGES)["properties"]
+
+    assert "proposed_term" in properties["research_method"]["properties"]
+    assert "proposed_term" not in properties["title"]["properties"]
+    assert "proposed_term" not in properties["research_method"]["required"]
+
+
+def test_proposed_term_is_recorded_with_its_checked_quote(packs):
+    submission = Submission()
+    proposed = {"term": "digital twin", "quote": "a quote", "page": 3}
+
+    result = submit_tool(packs["railway"], submission).run(
+        "submit_manifest", with_other(packs["railway"], proposed)
+    )
+
+    assert result.ok
+    assert submission.evidence["research_method"]["proposed_term"] == {
+        **proposed,
+        "quote_found": True,
+    }
+
+
+@pytest.mark.parametrize(
+    ("proposed", "value", "message"),
+    [
+        (
+            {"term": "digital twin", "quote": "a quote", "page": 1},
+            "field measurement",
+            'includes "other"',
+        ),
+        (
+            {"term": "Laboratory  Testing", "quote": "a quote", "page": 1},
+            "other",
+            "already an allowed value",
+        ),
+        ({"term": " ", "quote": "a quote", "page": 1}, "other", "the term is empty"),
+        ({"term": "x", "quote": "", "page": 1}, "other", "no quote"),
+        ({"term": "x", "quote": "a quote", "page": PAGES + 1}, "other", "does not exist"),
+        ({"term": "x"}, "other", "must be an object"),
+    ],
+)
+def test_bad_proposed_term_is_sent_back(packs, proposed, value, message):
+    result = submit_tool(packs["railway"], Submission()).run(
+        "submit_manifest", with_other(packs["railway"], proposed, value)
+    )
+
+    assert not result.ok
+    assert "'research_method' proposed_term:" in result.content and message in result.content
+
+
+def test_proposed_term_on_a_field_without_allowed_values_is_refused(packs):
+    arguments = gold_entries()
+    arguments["title"] = {
+        **arguments["title"],
+        "proposed_term": {"term": "x", "quote": "a quote", "page": 1},
+    }
+
+    result = submit_tool(packs["railway"], Submission()).run("submit_manifest", arguments)
+
+    assert not result.ok and "has no list of allowed values" in result.content
+
+
+def test_proposed_term_quote_not_on_its_page_is_a_problem(packs):
+    submission = Submission()
+    proposed = {"term": "digital twin", "quote": "not there", "page": 1}
+
+    result = submit_tool(packs["railway"], submission).run(
+        "submit_manifest", with_other(packs["railway"], proposed)
+    )
+
+    assert result.ok
+    assert "the quote of the proposed term is not on page 1" in submission.violations[0].message
+    assert submission.failed_fields == ["research_method"]
+    assert submission.evidence["research_method"]["proposed_term"]["quote_found"] is False
+
+
+def test_prompt_explains_proposed_terms(packs):
+    assert "proposed_term: {term," in build_system_prompt(packs["cancer"])

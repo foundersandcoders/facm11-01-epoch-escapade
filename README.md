@@ -39,7 +39,7 @@ Never commit `.env`. Tests do not need a key.
 ## Run
 
 ```bash
-metadata-assistant extract path/to/document.pdf [--classification public] [--domain cancer|railway] [--no-input]
+metadata-assistant extract path/to/document.pdf [--classification public] [--domain cancer|railway] [--no-input] [--out folder]
 ```
 
 Three gates run first: request, document and confidentiality. A file that fails any of them
@@ -90,12 +90,34 @@ required field the document does not establish stays null, and the agent never a
 about it: the run is marked `needs_review`, for a reviewer. Email addresses in quotes are replaced
 with `[email]` before they are stored.
 
+When a field's value is `other`, the agent may propose the missing term with
+`proposed_term` (`{term, quote, page}`). Code checks that the term is new and its quote is
+on its page. Proposed terms are listed in the review for the domain owner and never added
+to `fields.yaml` automatically.
+
+**The review status is computed in code, never by the model** (`review.py`). Each field
+gets a confidence:
+
+| Confidence | When | Needs review |
+| --- | --- | --- |
+| `high` | stated, quote on its page, value written in the quote, no failed check | no |
+| `medium` | inferred, quote on its page, no failed check | yes: code cannot check a judgement |
+| `low` | a check failed (value, domain rule, quote, stated value) | yes |
+| `none` | empty | only if the field is required |
+
+The overall `status` is `rejected` when more than half of the required fields are empty
+or `low` (the extraction failed: run it again or label by hand), `auto_accept` when no
+field needs review and the domain was not chosen by the LLM, and `needs_review`
+otherwise, with the reasons and the fields to check.
+
 The result is printed to stdout as JSON, so it can be piped or saved with `> result.json`:
-the document, the domain and where it came from, the manifest, the evidence (quote, page,
-basis, and whether the quote was found and the value is in it), validation,
-`failed_fields`, `needs_review`, how many drafts the agent checked, its coverage of the document, the model, the turns and the tokens used. The
-turn-by-turn log goes to stderr. A run where the agent never submits a manifest exits with
-status 1.
+the document, the domain and where it came from, the `status`, the manifest, the evidence
+(quote, page, basis, and whether the quote was found and the value is in it), validation,
+`failed_fields`, the review, how many drafts the agent checked, its coverage of the document, the model, the turns and the tokens used. With
+`--out folder`, the three outputs are also written as `manifest.json`, `evidence.json` and
+`review.json`; the evidence quotes the document, so the folder inherits its
+confidentiality. The turn-by-turn log goes to stderr. A run where the agent never submits
+a manifest exits with status 1.
 
 The `validation` block comes from the validator, which checks the manifest against the
 domain pack with no LLM: required fields, allowed values, types, formats (URL, DOI, date),
@@ -109,7 +131,7 @@ metadata-assistant validate manifest.json --domain cancer
 ```
 
 It prints `{domain, valid, errors}` and exits with 0 when the manifest is valid, 1 when it
-is not, and 2 when it cannot be checked. Writing the output files comes with #18.
+is not, and 2 when it cannot be checked.
 
 Each request caches the conversation so far (prompt caching), so pages already read are
 not paid in full again on later turns. With Claude Opus 5.5 and the other models that
@@ -150,6 +172,7 @@ src/metadata_assistant/   the Python package
   pipeline.py             one extraction run: registers the tools and runs the agent
   extraction.py           extraction skill: the system prompt, check_manifest and submit_manifest
   evidence.py             evidence checks: quote on its page, stated value in its quote
+  review.py               review status: per-field confidence and overall status, in code
   validator.py            manifest validator: checks a manifest against its domain pack, no LLM
   policy.py               confidentiality levels, policy table, markings and evidence (ADR 0001, 0002)
   config.py               model and limits

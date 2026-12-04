@@ -28,6 +28,7 @@ def test_package_imports_without_an_api_key(monkeypatch):
         "extraction",
         "evidence",
         "pipeline",
+        "review",
     ):
         importlib.import_module(f"metadata_assistant.{module}")
 
@@ -584,7 +585,7 @@ def test_missing_required_fields_end_in_review_without_asking(tmp_path, monkeypa
         "check_manifest",
         "submit_manifest",
     ]
-    assert result["needs_review"] is True
+    assert result["status"] == "rejected"  # only the title is filled
     assert "repairs" not in result
     assert "clarifications" not in result
 
@@ -616,7 +617,7 @@ def test_wrong_value_is_accepted_and_sent_to_review(tmp_path, monkeypatch, capsy
     assert code == 0 and len(client.requests) == 1  # never sent back
     assert result["manifest"]["rams_aspects"] == ["punctuality"]
     assert result["failed_fields"] == ["rams_aspects"]
-    assert result["needs_review"] is True
+    assert result["status"] == "needs_review"
 
 
 # ---- self-review and evidence (#16) ---------------------------------------------------------
@@ -708,3 +709,32 @@ def test_bad_effort_setting_exits_with_code_2(tmp_path, monkeypatch, capsys):
 
     assert code == 2
     assert "METADATA_ASSISTANT_EFFORT" in capsys.readouterr().err
+
+
+# ---- review status and output files (#18) ---------------------------------------------------
+
+
+def test_extract_reports_the_review_and_writes_the_three_files(tmp_path, monkeypatch, capsys):
+    fake_agent(monkeypatch, submit("railway", title="Railway signalling"))
+    out = tmp_path / "out"
+
+    code = cli.main(
+        ["extract", str(railway_paper(tmp_path)), "--classification", "public", "--out", str(out)]
+    )
+
+    result = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert result["status"] == result["review"]["status"] == "rejected"
+    assert result["review"]["fields"]["title"]["confidence"] == "high"
+    assert sorted(p.name for p in out.iterdir()) == [
+        "evidence.json",
+        "manifest.json",
+        "review.json",
+    ]
+    assert json.loads((out / "manifest.json").read_text()) == result["manifest"]
+    assert json.loads((out / "evidence.json").read_text())["evidence"] == result["evidence"]
+    review = json.loads((out / "review.json").read_text())
+    assert review["status"] == "rejected"
+    assert review["domain_source"] == "rules"
+    assert review["proposed_terms"] == []
+    assert review["validation"] == result["validation"]

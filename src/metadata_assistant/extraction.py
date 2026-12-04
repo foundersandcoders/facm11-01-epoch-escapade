@@ -29,13 +29,15 @@ from typing import Any
 
 from metadata_assistant.document import Document
 from metadata_assistant.domains import DomainPack
-from metadata_assistant.evidence import BASES, redact_emails, verify_evidence
+from metadata_assistant.evidence import BASES, quote_on_page, redact_emails, verify_evidence
 from metadata_assistant.fields import FieldSpec, value_schema
 from metadata_assistant.tools import ReadLog, Tool, page_ranges
 from metadata_assistant.validator import Rule, Violation, validate_manifest
 
 MAX_QUOTE_CHARS = 500
 ENTRY_KEYS = ("value", "quote", "page", "basis")
+PROPOSED_TERM_KEYS = ("term", "quote", "page")
+OTHER = "other"  # the value that may come with a proposed term (#18)
 
 _ROLE = """<role>
 You extract catalogue metadata from one document. You answer a fixed list of fields, each
@@ -61,7 +63,8 @@ _INSTRUCTIONS = f"""<instructions>
   quote as you give it (a title, a number, a DOI), "inferred" when it is your judgement
   from the quote (a study design, a research area, a URL built from an accession number).
 - Where a field lists allowed values, use exactly those strings. Use "other" only when no
-  listed value fits.
+  listed value fits; you may then suggest the missing term with proposed_term: {{term,
+  quote, page}}. A domain owner decides whether to add it to the list.
 - Give values only for the listed fields. Do not include personal data beyond author
   names, such as email addresses.
 </instructions>"""
@@ -103,13 +106,35 @@ def build_system_prompt(pack: DomainPack | None) -> str:
 # ---- submit_manifest ---------------------------------------------------------------------
 
 
+def _proposed_term_schema(page_count: int) -> dict[str, Any]:
+    return {
+        "anyOf": [
+            {
+                "type": "object",
+                "properties": {
+                    "term": {"type": "string", "maxLength": 100},
+                    "quote": {"type": "string", "maxLength": MAX_QUOTE_CHARS},
+                    "page": {"type": "integer", "minimum": 1, "maximum": page_count},
+                },
+                "required": list(PROPOSED_TERM_KEYS),
+                "additionalProperties": False,
+            },
+            {"type": "null"},
+        ],
+        "description": 'Only with the value "other": the missing term, with a quote and page.',
+    }
+
+
 def _entry_schema(spec: FieldSpec | None, page_count: int) -> dict[str, Any]:
-    """``{value, quote, page}`` for one field. Every field may be null: a required field
-    the document does not establish is the validator's business (#15), not a reason to
-    guess."""
+    """``{value, quote, page, basis}`` for one field, and ``proposed_term`` for a field
+    with allowed values. Every field may be null: a required field the document does not
+    establish is the validator's business (#15), not a reason to guess."""
     value: dict[str, Any] = {}  # any value, when the domain is not known yet
     if spec is not None:
         value = {"anyOf": [value_schema(spec), {"type": "null"}], "description": spec.description}
+    extra = {}
+    if spec is None or spec.options:
+        extra["proposed_term"] = _proposed_term_schema(page_count)
     return {
         "type": "object",
         "properties": {
@@ -126,6 +151,7 @@ def _entry_schema(spec: FieldSpec | None, page_count: int) -> dict[str, Any]:
                 "description": "stated: the value is written in the quote. inferred: it is "
                 "your judgement from the quote.",
             },
+            **extra,
         },
         "required": list(ENTRY_KEYS),
         "additionalProperties": False,
@@ -182,7 +208,7 @@ def check_submission(
             errors.append(f"'{name}' must be an object with {', '.join(ENTRY_KEYS)}")
             continue
         missing = [k for k in ENTRY_KEYS if k not in entry]
-        extra = [k for k in entry if k not in ENTRY_KEYS]
+        extra = [k for k in entry if k not in (*ENTRY_KEYS, "proposed_term")]
         if missing or extra:
             parts = [f"missing {', '.join(missing)}" if missing else ""]
             parts.append(f"unexpected {', '.join(extra)}" if extra else "")
@@ -205,10 +231,40 @@ def check_submission(
         if basis not in BASES:
             errors.append(f"'{name}' has a value but no basis ({' or '.join(BASES)})")
         evidence[name] = {"quote": quote, "page": page, "basis": basis}
+        proposed = entry.get("proposed_term")
+        if proposed is not None:
+            spec = next(f for f in fields if f.name == name)
+            problems = _check_proposed_term(spec, value, proposed, page_count)
+            errors += [f"'{name}' proposed_term: {p}" for p in problems]
+            if not problems:
+                evidence[name]["proposed_term"] = {k: proposed[k] for k in PROPOSED_TERM_KEYS}
 
     if errors:
         raise SubmissionError(errors)
     return manifest, evidence
+
+
+def _check_proposed_term(spec: FieldSpec, value: Any, proposed: Any, page_count: int) -> list[str]:
+    """Problems with a proposed vocabulary term (#18). It is allowed only on a field with
+    allowed values whose value is, or includes, "other", and must be a new term."""
+    if not spec.options:
+        return ["this field has no list of allowed values"]
+    values = value if isinstance(value, list) else [value]
+    if OTHER not in values:
+        return [f'allowed only when the value is or includes "{OTHER}"']
+    if not isinstance(proposed, dict) or set(proposed) != set(PROPOSED_TERM_KEYS):
+        return [f"must be an object with {', '.join(PROPOSED_TERM_KEYS)}"]
+    term, quote, page = proposed["term"], proposed["quote"], proposed["page"]
+    problems = []
+    if not isinstance(term, str) or not term.strip():
+        problems.append("the term is empty")
+    elif " ".join(term.split()).casefold() in {o.casefold() for o in spec.options}:
+        problems.append(f"'{term}' is already an allowed value: use it instead of \"{OTHER}\"")
+    if not isinstance(quote, str) or not quote.strip():
+        problems.append("no quote")
+    if isinstance(page, bool) or not isinstance(page, int) or not 1 <= page <= page_count:
+        problems.append(f"page {page!r} does not exist (pages 1-{page_count})")
+    return problems
 
 
 @dataclass
@@ -239,6 +295,19 @@ def review_draft(arguments: dict[str, Any], pack: DomainPack, document: Document
     for name, entry in evidence.items():
         if entry is not None:
             entry.update(facts[name])
+            proposed = entry.get("proposed_term")
+            if proposed is not None:
+                proposed["quote_found"] = quote_on_page(
+                    proposed["quote"], document.page(proposed["page"])
+                )
+                if not proposed["quote_found"]:
+                    violations.append(
+                        Violation(
+                            name,
+                            Rule.QUOTE_NOT_FOUND,
+                            f"the quote of the proposed term is not on page {proposed['page']}",
+                        )
+                    )
     return Draft(manifest, evidence, violations)
 
 
@@ -378,6 +447,8 @@ def make_submit_manifest_tool(
         for entry in draft.evidence.values():
             if entry is not None:
                 entry["quote"] = redact_emails(entry["quote"])
+                if "proposed_term" in entry:
+                    entry["proposed_term"]["quote"] = redact_emails(entry["proposed_term"]["quote"])
         submission.domain, submission.manifest, submission.evidence = (
             pack.name,
             draft.manifest,
