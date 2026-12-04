@@ -374,11 +374,6 @@ class Submission:
         return self.manifest is not None
 
     @property
-    def needs_review(self) -> bool:
-        """Accepted with problems: a required field left null, or a check that failed."""
-        return bool(self.violations)
-
-    @property
     def failed_fields(self) -> list[str]:
         """Fields whose value or evidence failed a check (#16): the field fails, not the
         manifest."""

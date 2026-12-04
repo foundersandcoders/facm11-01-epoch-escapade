@@ -293,7 +293,7 @@ def test_valid_manifest_is_accepted_without_review(packs):
     result = submit_tool(packs["railway"], submission).run("submit_manifest", gold_entries())
 
     assert result.ok and "0 problem(s) recorded for review" in result.content
-    assert submission.violations == [] and not submission.needs_review
+    assert submission.violations == []
 
 
 def test_wrong_values_are_accepted_and_sent_to_review(packs):
@@ -313,7 +313,6 @@ def test_wrong_values_are_accepted_and_sent_to_review(packs):
         ("rams_aspects", Rule.NOT_ALLOWED)
     ]
     assert submission.failed_fields == ["rams_aspects"]
-    assert submission.needs_review
 
 
 def test_malformed_submission_is_refused(packs):
@@ -337,7 +336,6 @@ def test_missing_required_field_is_accepted_for_review(packs):
     assert [(v.field, v.rule) for v in submission.violations] == [
         ("research_method", Rule.MISSING_REQUIRED)
     ]
-    assert submission.needs_review
 
 
 def test_prompt_says_submission_is_final(packs):
