@@ -47,6 +47,8 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from metadata_assistant.domains import DOMAINS_DIR, PACK_FILES, RULES_FILE
+
 EVENT_KEYS = ("run_id", "seq", "time", "step", "duration_ms", "data")
 STEPS = (
     "run_start",
@@ -69,6 +71,16 @@ STEPS = (
 
 def sha256_of(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def document_info(path: Path) -> dict[str, Any]:
+    """Name, size and SHA-256 of the input file, or ``None`` for what cannot be read."""
+    readable = path.is_file()
+    return {
+        "name": path.name,
+        "size_bytes": path.stat().st_size if readable else None,
+        "sha256": sha256_of(path) if readable else None,
+    }
 
 
 def _now() -> str:
@@ -123,6 +135,65 @@ class Trace:
 
     def elapsed_ms(self) -> float:
         return (time.monotonic() - self.started) * 1000
+
+    # ---- the steps that ``extract`` and ``evaluate`` both record ----------------------
+
+    def gate(self, result: Any, ms: float) -> None:
+        """A ``GateResult``: the gate, its decision and the facts behind it."""
+        self.event(
+            "gate",
+            ms,
+            gate=result.gate,
+            passed=result.passed,
+            reason=result.reason,
+            message=result.message,
+            details=result.details,
+        )
+
+    def route(self, routing: Any, ms: float) -> None:
+        """The router's decision: a domain, or the candidates left to the agent."""
+        self.event(
+            "route",
+            ms,
+            passed=routing.passed,
+            domain=routing.details.get("domain"),
+            source=routing.details.get("domain_source"),
+            reason=routing.reason,
+            message=routing.message,
+            details=routing.details,
+        )
+
+    def taxonomy(self, domain: str, field_count: int) -> None:
+        """The taxonomy and manifest template used, with a hash of each file, so the exact
+        version behind a manifest can be found again."""
+        folder = DOMAINS_DIR / domain
+        files = [folder / n for n in (*PACK_FILES, RULES_FILE) if (folder / n).exists()]
+        self.event(
+            "taxonomy",
+            None,
+            domain=domain,
+            fields=field_count,
+            source=str(folder.relative_to(DOMAINS_DIR.parent)),  # no local path in the trace
+            files={f.name: sha256_of(f) for f in files},
+        )
+
+    def result(self, violations: list[Any], review: dict[str, Any]) -> None:
+        """What code found in the submitted manifest, and the review status (#18)."""
+        self.event("validation", None, problems=[v.as_dict() for v in violations])
+        self.event(
+            "review",
+            None,
+            status=review["status"],
+            reasons=review["reasons"],
+            fields_to_review=review["fields_to_review"],
+            confidence={name: f["confidence"] for name, f in review["fields"].items()},
+            proposed_terms=review["proposed_terms"],
+        )
+
+    def end(self, outcome: str, exit_code: int | None = None) -> None:
+        self.event(
+            "run_end", self.elapsed_ms(), outcome=outcome, exit_code=exit_code, usage=self.usage
+        )
 
     def agent_event(self, event: dict[str, Any]) -> None:
         """Record an event of the agent loop (``agent.run_agent``'s ``on_event``)."""

@@ -18,7 +18,7 @@ from metadata_assistant import __version__
 from metadata_assistant.agent import print_event
 from metadata_assistant.config import AgentConfig, DocumentLimits
 from metadata_assistant.document import load_document
-from metadata_assistant.domains import DOMAINS_DIR, PACK_FILES, RULES_FILE, load_packs
+from metadata_assistant.domains import load_packs
 from metadata_assistant.gates import (
     GateResult,
     ReasonCode,
@@ -30,7 +30,7 @@ from metadata_assistant.pipeline import build_registry, run_extraction
 from metadata_assistant.policy import EVIDENCE_PAGES, Classification
 from metadata_assistant.review import build_review
 from metadata_assistant.router import resolve_selection, route
-from metadata_assistant.trace import Trace, format_trace, read_trace, sha256_of
+from metadata_assistant.trace import Trace, document_info, format_trace, read_trace
 from metadata_assistant.validator import report, validate_json, validate_manifest
 
 __all__ = ["build_registry", "main"]
@@ -257,8 +257,9 @@ def evaluate_gold(args: argparse.Namespace) -> int:
         results = []
         for number, (domain, doc_id) in enumerate(documents, start=1):
             print(f"\n=== {doc_id} ({number} of {len(documents)}) ===", file=sys.stderr)
+            trace = Trace(folder / "traces" / f"{doc_id}.trace.jsonl")
             result = evaluation.run_document(
-                client, domain, doc_id, packs, config, self_review=self_review
+                client, domain, doc_id, packs, config, self_review=self_review, trace=trace
             )
             evaluation.save(folder / "results", f"{doc_id}.json", result)
             results.append(result)
@@ -287,13 +288,7 @@ def main(argv: list[str] | None = None) -> int:
         trace.event("error", None, message=f"{type(e).__name__}: {e}")
         raise
     finally:
-        trace.event(
-            "run_end",
-            trace.elapsed_ms(),
-            outcome={0: "completed", 1: "failed", 2: "blocked"}.get(code, "failed"),
-            exit_code=code,
-            usage=trace.usage,
-        )
+        trace.end({0: "completed", 1: "failed", 2: "blocked"}.get(code, "failed"), code)
         print(f"trace: {trace.path}", file=sys.stderr)
     return code
 
@@ -306,33 +301,6 @@ def open_trace(args: argparse.Namespace) -> Trace:
     if args.out is not None:
         return Trace(args.out / "trace.jsonl")
     return Trace.in_folder(Path(os.environ.get("METADATA_ASSISTANT_TRACE_DIR", "traces")))
-
-
-def gate_event(trace: Trace, result: GateResult, ms: float) -> None:
-    trace.event(
-        "gate",
-        ms,
-        gate=result.gate,
-        passed=result.passed,
-        reason=result.reason,
-        message=result.message,
-        details=result.details,
-    )
-
-
-def taxonomy_event(trace: Trace, packs: dict[str, Any], domain: str) -> None:
-    """The taxonomy and manifest template used, with a hash of each file, so the exact
-    version behind a manifest can be found again."""
-    folder = DOMAINS_DIR / domain
-    files = [folder / name for name in (*PACK_FILES, RULES_FILE) if (folder / name).exists()]
-    trace.event(
-        "taxonomy",
-        None,
-        domain=domain,
-        fields=len(packs[domain].fields),
-        source=str(folder.relative_to(DOMAINS_DIR.parent)),  # no local path in the trace
-        files={f.name: sha256_of(f) for f in files},
-    )
 
 
 def extract(args: argparse.Namespace, trace: Trace) -> int:
@@ -348,11 +316,7 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
             "no_input": args.no_input,
             "out": args.out,
         },
-        document={
-            "name": path.name,
-            "size_bytes": path.stat().st_size if path.is_file() else None,
-            "sha256": sha256_of(path) if path.is_file() else None,
-        },
+        document=document_info(path),
         model=os.environ.get("METADATA_ASSISTANT_MODEL") or AgentConfig().model,
         version=__version__,
     )
@@ -362,7 +326,7 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
     ):
         with trace.timed() as t:
             result = gate()
-        gate_event(trace, result, t["ms"])
+        trace.gate(result, t["ms"])
         if not result.passed:
             print(f"error [{result.reason}]: {result.message}", file=sys.stderr)
             return 2
@@ -375,7 +339,7 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
         and not args.no_input
         and is_interactive()
     ):
-        gate_event(trace, confidentiality, t["ms"])  # the first decision, before asking
+        trace.gate(confidentiality, t["ms"])  # the first decision, before asking
         choice = ask_classification(path, document.page_count)
         trace.event(
             "user_input",
@@ -387,7 +351,7 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
             confidentiality = choice
         else:
             confidentiality = check_confidentiality(choice, document, declared_via="prompt")
-    gate_event(trace, confidentiality, t["ms"])
+    trace.gate(confidentiality, t["ms"])
     if not confidentiality.passed:
         print(f"error [{confidentiality.reason}]: {confidentiality.message}", file=sys.stderr)
         return 2
@@ -397,16 +361,7 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
     packs = load_packs()
     with trace.timed() as t:
         routing = route(document, args.domain, packs)
-    trace.event(
-        "route",
-        t["ms"],
-        passed=routing.passed,
-        domain=routing.details.get("domain"),
-        source=routing.details.get("domain_source"),
-        reason=routing.reason,
-        message=routing.message,
-        details=routing.details,
-    )
+    trace.route(routing, t["ms"])
     if not routing.passed and routing.reason is not ReasonCode.AMBIGUOUS_DOMAIN:
         print(f"error [{routing.reason}]: {routing.message}", file=sys.stderr)
         return 2
@@ -418,7 +373,7 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
         return 2
 
     if routing.passed:
-        taxonomy_event(trace, packs, routing.details["domain"])
+        trace.taxonomy(routing.details["domain"], len(packs[routing.details["domain"]].fields))
         print(
             f"domain: {routing.details['domain']} ({routing.details['domain_source']})",
             file=sys.stderr,
@@ -460,7 +415,7 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
             trace.event("error", None, message=routing.message, reason=routing.reason)
             print(f"error [{routing.reason}]: {routing.message}", file=sys.stderr)
             return 2
-        taxonomy_event(trace, packs, routing.details["domain"])
+        trace.taxonomy(routing.details["domain"], len(packs[routing.details["domain"]].fields))
         print(
             f"domain: {routing.details['domain']} (chosen by the agent: {selection.reason})",
             file=sys.stderr,
@@ -478,16 +433,7 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
         submission.violations,
         routing.details["domain_source"],
     )
-    trace.event("validation", None, problems=[v.as_dict() for v in submission.violations])
-    trace.event(
-        "review",
-        None,
-        status=review["status"],
-        reasons=review["reasons"],
-        fields_to_review=review["fields_to_review"],
-        confidence={name: f["confidence"] for name, f in review["fields"].items()},
-        proposed_terms=review["proposed_terms"],
-    )
+    trace.result(submission.violations, review)
     output = {
         "document": path.name,
         "run_id": trace.run_id,

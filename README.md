@@ -171,7 +171,9 @@ metadata-assistant evaluate --rescore runs/eval-<time>  # score saved results ag
 
 Each gold document runs through the whole pipeline: gates, router, agent and review. The
 results are saved in `runs/eval-<time>/results/`, with `run.json` (model, effort,
-self-review) and `report.json`, so runs can be compared. The report prints, per domain,
+self-review) and `report.json`, so runs can be compared. Each document also gets its audit
+trace, `traces/<id>.trace.jsonl`, to see how the agent reached a wrong value
+(`metadata-assistant trace runs/eval-<time>/traces/railway-08.trace.jsonl`). The report prints, per domain,
 precision and recall per field, how right the review status was, and the turns and
 tokens used. A full run makes about 20 API calls of about $0.25 each.
 

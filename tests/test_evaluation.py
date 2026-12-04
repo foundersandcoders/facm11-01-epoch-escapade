@@ -19,6 +19,7 @@ from metadata_assistant.evaluation import (
     same_text,
     score_results,
 )
+from metadata_assistant.trace import Trace, read_trace
 
 
 @pytest.fixture(scope="module")
@@ -206,6 +207,56 @@ def test_run_document_without_self_review(packs):
     assert "check_manifest" not in submit["description"]
 
 
+def test_run_document_records_every_step_in_its_trace(tmp_path, packs):
+    client = FakeClient([all_null_submission(packs["railway"])])
+    trace = Trace(tmp_path / "railway-01.trace.jsonl")
+
+    result = run_document(
+        client, "railway", "railway-01", packs, AgentConfig(), trace=trace, on_event=lambda e: None
+    )
+
+    events = read_trace(trace.path)
+    assert result["run_id"] == trace.run_id
+    assert [e["step"] for e in events] == [
+        "run_start",
+        "gate",
+        "route",
+        "taxonomy",
+        "llm_turn",
+        "tool_call",
+        "tool_result",
+        "validation",
+        "review",
+        "output",
+        "run_end",
+    ]
+    start = events[0]["data"]
+    assert start["command"] == "evaluate" and start["arguments"]["gold_id"] == "railway-01"
+    assert start["document"]["name"] == "railway-01.pdf"
+    assert events[1]["data"]["gate"] == "confidentiality"
+    assert events[8]["data"]["status"] == result["status"] == "rejected"
+    assert events[-1]["data"]["outcome"] == "completed"
+
+
+def test_a_failed_gold_run_is_traced_with_its_error(tmp_path, packs):
+    client = FakeClient([reply(tool_use("read_pages", {"start": 1}), stop_reason="tool_use")])
+    trace = Trace(tmp_path / "t.jsonl")
+
+    run_document(
+        client,
+        "railway",
+        "railway-01",
+        packs,
+        AgentConfig(max_turns=1),
+        trace=trace,
+        on_event=lambda e: None,
+    )
+
+    events = read_trace(trace.path)
+    assert "did not finish within 1 turns" in events[-2]["data"]["message"]
+    assert events[-1]["data"]["outcome"] == "failed"
+
+
 def test_run_document_records_a_failed_run(packs):
     client = FakeClient([reply(tool_use("read_pages", {"start": 1}), stop_reason="tool_use")])
 
@@ -232,8 +283,11 @@ def test_evaluate_runs_the_chosen_documents_and_saves_everything(tmp_path, monke
     assert code == 0
     assert printed.startswith("railway (1 documents)")
     assert json.loads((out / "run.json").read_text())["documents"] == ["railway-01"]
-    assert json.loads((out / "results" / "railway-01.json").read_text())["status"] == "rejected"
+    saved = json.loads((out / "results" / "railway-01.json").read_text())
+    assert saved["status"] == "rejected"
     assert "railway" in json.loads((out / "report.json").read_text())
+    events = read_trace(out / "traces" / "railway-01.trace.jsonl")
+    assert {e["run_id"] for e in events} == {saved["run_id"]}
 
 
 def test_evaluate_rescores_a_saved_run_without_the_api(tmp_path, monkeypatch, capsys):

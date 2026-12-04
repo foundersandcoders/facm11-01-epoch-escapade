@@ -31,12 +31,14 @@ import json
 import re
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from contextlib import nullcontext
 from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
-from metadata_assistant.agent import EventHandler
+from metadata_assistant import __version__
+from metadata_assistant.agent import EventHandler, print_event
 from metadata_assistant.config import AgentConfig
 from metadata_assistant.document import load_document
 from metadata_assistant.domains import DomainPack
@@ -45,6 +47,7 @@ from metadata_assistant.gates import ReasonCode, check_confidentiality
 from metadata_assistant.pipeline import run_extraction
 from metadata_assistant.review import build_review
 from metadata_assistant.router import resolve_selection, route
+from metadata_assistant.trace import Trace, document_info
 from metadata_assistant.validator import report
 
 GOLD_DIR = Path(__file__).resolve().parents[2] / "tests" / "gold"
@@ -291,16 +294,75 @@ def run_document(
     self_review: bool = True,
     gold_dir: Path = GOLD_DIR,
     on_event: EventHandler | None = None,
+    trace: Trace | None = None,
 ) -> dict[str, Any]:
     """Run the pipeline on one gold document, as ``extract`` would, and return its result.
     Every gold document is openly licensed (``documents.yaml``), so it is declared public;
-    the confidentiality gate still checks it for markings."""
-    document = load_document(gold_dir / domain / "pdf" / f"{doc_id}.pdf")
+    the confidentiality gate still checks it for markings.
+
+    With ``trace``, every step is recorded in it, as ``extract`` does (#19), and the result
+    carries its ``run_id``."""
+    path = gold_dir / domain / "pdf" / f"{doc_id}.pdf"
+    if trace is None:
+        return _run_document(client, domain, doc_id, path, packs, config, self_review, on_event)
+    trace.event(
+        "run_start",
+        None,
+        command="evaluate",
+        arguments={"gold_id": doc_id, "gold_domain": domain, "self_review": self_review},
+        document=document_info(path),
+        model=config.model,
+        version=__version__,
+    )
+
+    def both(event: dict[str, Any]) -> None:
+        (on_event or print_event)(event)
+        trace.agent_event(event)
+
+    result = {"run_id": trace.run_id}
+    try:
+        result |= _run_document(
+            client, domain, doc_id, path, packs, config, self_review, both, trace
+        )
+    except Exception as e:  # recorded, then raised as before
+        trace.event("error", None, message=f"{type(e).__name__}: {e}")
+        trace.end("failed")
+        raise
+    if result.get("error"):
+        trace.event("error", None, message=result["error"])
+        trace.end("failed")
+    else:
+        trace.event("output", None, written=["results"], manifest=result["manifest"])
+        trace.end("completed")
+    return result
+
+
+def _run_document(
+    client: Any,
+    domain: str,
+    doc_id: str,
+    path: Path,
+    packs: Mapping[str, DomainPack],
+    config: AgentConfig,
+    self_review: bool,
+    on_event: EventHandler | None,
+    trace: Trace | None = None,
+) -> dict[str, Any]:
+    timer = trace.timed if trace is not None else nullcontext
+    document = load_document(path)
     result: dict[str, Any] = {"id": doc_id, "gold_domain": domain, "self_review": self_review}
-    gate = check_confidentiality("public", document)
+    with timer() as t:
+        gate = check_confidentiality("public", document)
+    if trace is not None:
+        trace.gate(gate, t["ms"])
     if not gate.passed:
         return {**result, "error": f"{gate.reason}: {gate.message}"}
-    routing = route(document, None, packs)
+    with timer() as t:
+        routing = route(document, None, packs)
+    if trace is not None:
+        trace.route(routing, t["ms"])
+        if routing.passed:
+            trace.taxonomy(routing.details["domain"], len(packs[routing.details["domain"]].fields))
     if not routing.passed and routing.reason is not ReasonCode.AMBIGUOUS_DOMAIN:
         return {**result, "error": f"{routing.reason}: {routing.message}"}
 
@@ -327,6 +389,8 @@ def run_document(
         routing = resolve_selection(run.selection, routing)
         if not routing.passed:
             return {**result, "error": f"{routing.reason}: {routing.message}"}
+        if trace is not None:
+            trace.taxonomy(routing.details["domain"], len(packs[routing.details["domain"]].fields))
     submission = run.submission
     if not submission.submitted:
         return {**result, "error": "the agent finished without submitting a manifest"}
@@ -336,6 +400,8 @@ def run_document(
         submission.violations,
         routing.details["domain_source"],
     )
+    if trace is not None:
+        trace.result(submission.violations, review)
     return {
         **result,
         "domain": submission.domain,
