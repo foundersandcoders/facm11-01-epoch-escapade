@@ -1,7 +1,7 @@
 import pytest
 from fakes import FakeClient, reply, text, tool_use
 
-from metadata_assistant.agent import AgentError, run_agent
+from metadata_assistant.agent import FALLBACK_BETA, AgentError, budget_note, run_agent
 from metadata_assistant.config import AgentConfig
 from metadata_assistant.tools import Tool, ToolRegistry
 
@@ -48,7 +48,7 @@ def test_returns_text_when_model_ends_turn():
 
 def test_request_carries_config_tools_and_system_prompt():
     client = FakeClient([reply(text("ok"))])
-    config = AgentConfig(model="some-model", max_tokens=123, max_turns=3)
+    config = AgentConfig(model="some-model", max_tokens=123, max_turns=3, effort="low")
 
     run(client, config=config, system="Be careful.")
 
@@ -58,6 +58,9 @@ def test_request_carries_config_tools_and_system_prompt():
     assert request["system"] == "Be careful."
     assert [t["name"] for t in request["tools"]] == ["echo"]
     assert request["messages"] == [{"role": "user", "content": "hello"}]
+    assert request["output_config"] == {"effort": "low"}
+    assert request["cache_control"] == {"type": "ephemeral"}
+    assert "fallbacks" not in request  # some-model has no refusal fallback
 
 
 def test_system_prompt_is_omitted_when_not_given():
@@ -107,7 +110,8 @@ def test_all_tool_results_of_one_turn_go_back_in_one_message():
 
     messages = client.requests[-1]["messages"]
     assert [m["role"] for m in messages] == ["user", "assistant", "user"]
-    assert [r["tool_use_id"] for r in messages[-1]["content"]] == ["1", "2"]
+    results = [b for b in messages[-1]["content"] if b["type"] == "tool_result"]
+    assert [r["tool_use_id"] for r in results] == ["1", "2"]
 
 
 def test_unknown_tool_is_reported_as_error_and_loop_continues():
@@ -162,10 +166,20 @@ def test_reply_cut_off_at_max_tokens_raises_and_runs_no_tool():
 
 
 def test_unhandled_stop_reason_raises_with_the_reason():
-    client = FakeClient([reply(text("..."), stop_reason="refusal")])
+    client = FakeClient([reply(text("..."), stop_reason="pause_turn")])
 
-    with pytest.raises(AgentError, match="unhandled reason: refusal") as raised:
+    with pytest.raises(AgentError, match="unhandled reason: pause_turn") as raised:
         run(client)
+
+    assert raised.value.stop_reason == "pause_turn"
+
+
+def test_refusal_raises_with_its_category():
+    refused = reply(text(""), stop_reason="refusal")
+    refused.stop_details = type("Details", (), {"category": "cyber"})()
+
+    with pytest.raises(AgentError, match="declined the request \\(category: cyber\\)") as raised:
+        run(FakeClient([refused]))
 
     assert raised.value.stop_reason == "refusal"
 
@@ -234,3 +248,83 @@ def test_run_without_a_terminal_tool_has_no_ended_by():
     result, _ = run(FakeClient([reply(text("All done."))]))
 
     assert result.ended_by is None
+
+
+# ---- budget, cost and fallback (#16) -------------------------------------------------------
+
+
+def test_each_turn_tells_the_agent_its_budget():
+    client = FakeClient(
+        [reply(tool_use("echo", {"value": "x"}), stop_reason="tool_use"), reply(text("ok"))]
+    )
+
+    run(client, config=AgentConfig(max_turns=10))
+
+    note = client.requests[-1]["messages"][-1]["content"][-1]
+    assert note == {"type": "text", "text": "[Turn 1 of 10 used; 9 left.]"}
+
+
+def test_budget_note_asks_to_finish_when_turns_run_low():
+    assert "Finish now" not in budget_note(6, 10, ["submit_manifest"])
+    assert budget_note(7, 10, ["submit_manifest"]).endswith(
+        "Finish now: call submit_manifest with what you have."
+    )
+    assert "Finish now" not in budget_note(9, 10, [])  # no terminal tool to call
+
+
+def test_usage_is_added_up_over_turns():
+    client = FakeClient(
+        [
+            reply(
+                tool_use("echo", {"value": "x"}),
+                stop_reason="tool_use",
+                usage={
+                    "input_tokens": 100,
+                    "output_tokens": 20,
+                    "cache_creation_input_tokens": 900,
+                },
+            ),
+            reply(
+                text("ok"),
+                usage={"input_tokens": 30, "output_tokens": 5, "cache_read_input_tokens": 900},
+            ),
+        ]
+    )
+
+    result, events = run(client)
+
+    assert result.usage.as_dict() == {
+        "input_tokens": 130,
+        "output_tokens": 25,
+        "cache_read_input_tokens": 900,
+        "cache_creation_input_tokens": 900,
+    }
+    assert events[-1]["usage"]["output_tokens"] == 25
+
+
+def test_failed_run_still_reports_turns_and_usage():
+    looping = [reply(tool_use("echo", {"value": "x"}), stop_reason="tool_use") for _ in range(2)]
+
+    with pytest.raises(AgentError) as raised:
+        run(FakeClient(looping), config=AgentConfig(max_turns=2))
+
+    assert raised.value.turns == 2
+    assert raised.value.usage.input_tokens == 20
+
+
+def test_models_with_a_refusal_fallback_use_it():
+    client = FakeClient([reply(text("ok"))])
+
+    run(client, config=AgentConfig(model="claude-opus-5-5"))
+
+    request = client.requests[0]
+    assert request["betas"] == [FALLBACK_BETA]
+    assert request["fallbacks"] == "default"
+
+
+def test_fallback_can_be_turned_off():
+    client = FakeClient([reply(text("ok"))])
+
+    run(client, config=AgentConfig(model="claude-opus-5-5", fallbacks=False))
+
+    assert "fallbacks" not in client.requests[0]

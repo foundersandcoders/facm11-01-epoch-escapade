@@ -105,3 +105,45 @@ def test_malformed_domain_yaml_is_rejected(make_pack, content, message):
 
     with pytest.raises(DomainPackError, match=message):
         load_pack("demo", root)
+
+
+# ---- rules.py (#16) -------------------------------------------------------------------------
+
+DEMO_YAML = "description: A demo.\nkeywords: [alpha]\n"
+
+
+def test_pack_without_rules_has_none(make_pack):
+    assert load_pack("demo", make_pack(DEMO_YAML)).rules == ()
+
+
+def test_rules_py_is_loaded(make_pack):
+    root = make_pack(DEMO_YAML)
+    (root / "demo" / "rules.py").write_text(
+        "def no_x(m):\n"
+        "    if m.get('title') == 'x':\n"
+        "        yield ('title', 'is x')\n"
+        "\n"
+        "RULES = [no_x]\n"
+    )
+
+    pack = load_pack("demo", root)
+
+    assert [r.__name__ for r in pack.rules] == ["no_x"]
+    assert list(pack.rules[0]({"title": "x"})) == [("title", "is x")]
+
+
+@pytest.mark.parametrize(
+    ("source", "message"),
+    [
+        ("RULES = 'not a list'\n", "must define RULES"),
+        ("RULES = [1]\n", "must define RULES"),
+        ("x = 1\n", "must define RULES"),
+        ("raise RuntimeError('broken')\n", "RuntimeError: broken"),
+    ],
+)
+def test_malformed_rules_py_is_rejected(make_pack, source, message):
+    root = make_pack(DEMO_YAML)
+    (root / "demo" / "rules.py").write_text(source)
+
+    with pytest.raises(DomainPackError, match=message):
+        load_pack("demo", root)

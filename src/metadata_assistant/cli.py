@@ -12,15 +12,9 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from metadata_assistant.agent import AgentError, run_agent
 from metadata_assistant.config import AgentConfig, DocumentLimits
-from metadata_assistant.document import Document, load_document
+from metadata_assistant.document import load_document
 from metadata_assistant.domains import load_packs
-from metadata_assistant.extraction import (
-    Submission,
-    build_system_prompt,
-    make_submit_manifest_tool,
-)
 from metadata_assistant.gates import (
     GateResult,
     ReasonCode,
@@ -28,26 +22,12 @@ from metadata_assistant.gates import (
     check_document,
     check_request,
 )
+from metadata_assistant.pipeline import build_registry, run_extraction
 from metadata_assistant.policy import EVIDENCE_PAGES, Classification
-from metadata_assistant.router import (
-    DomainSelection,
-    make_select_domain_tool,
-    resolve_selection,
-    route,
-)
-from metadata_assistant.tools import ToolRegistry, make_document_tools
+from metadata_assistant.router import resolve_selection, route
 from metadata_assistant.validator import report, validate_json, validate_manifest
 
-
-def build_registry(document: Document, allowed: frozenset[str] | set[str]) -> ToolRegistry:
-    """The tools the agent may use: the document tools that the confidentiality policy
-    enables for this run. They read this one document only; no file paths, no shell and
-    no file writing."""
-    registry = ToolRegistry()
-    for tool in make_document_tools(document):
-        if tool.name in allowed:
-            registry.register(tool)
-    return registry
+__all__ = ["build_registry", "main"]
 
 
 def make_client() -> Any:
@@ -181,8 +161,12 @@ def validate_file(path: Path, domain: str | None) -> int:
         print(f"error: domain '{domain}' is not supported (supported: {known})", file=sys.stderr)
         return 2
 
-    fields = packs[domain].fields
-    violations = validate_json(text, fields) if data is None else validate_manifest(data, fields)
+    fields, rules = packs[domain].fields, packs[domain].rules
+    violations = (
+        validate_json(text, fields, rules)
+        if data is None
+        else validate_manifest(data, fields, rules)
+    )
     print(json.dumps({"domain": domain, **report(violations)}, indent=2, ensure_ascii=False))
     return 0 if not violations else 1
 
@@ -230,41 +214,34 @@ def main(argv: list[str] | None = None) -> int:
         print("error: ANTHROPIC_API_KEY is not set (see README, Setup)", file=sys.stderr)
         return 2
 
-    registry = build_registry(document, set(confidentiality.details["tools"]))
-    submission = Submission()
-    selection = None
     if routing.passed:
-        pack = packs[routing.details["domain"]]
-        print(f"domain: {pack.name} ({routing.details['domain_source']})", file=sys.stderr)
-
-        def resolve_pack():
-            return pack
+        print(
+            f"domain: {routing.details['domain']} ({routing.details['domain_source']})",
+            file=sys.stderr,
+        )
     else:
-        pack = None
-        selection = DomainSelection(candidates=tuple(routing.details["candidates"]))
-        registry.register(make_select_domain_tool(selection, packs))
         print(f"note: {routing.message}; the agent will choose", file=sys.stderr)
 
-        def resolve_pack():
-            # Fails until the agent has chosen a domain (DomainSelection.require).
-            return packs[selection.require()]
-
-    registry.register(make_submit_manifest_tool(document, submission, resolve_pack, pack))
-
     try:
-        run_agent(
-            client=make_client(),
-            prompt=(
-                f"Extract the metadata of the document {path.name} ({document.page_count} page(s))."
-            ),
-            registry=registry,
-            config=AgentConfig.from_env(),
-            system=build_system_prompt(pack),
-        )
-    except AgentError as e:
+        config = AgentConfig.from_env()
+    except ValueError as e:
         print(f"error: {e}", file=sys.stderr)
+        return 2
+    run = run_extraction(
+        client=make_client(),
+        document=document,
+        routing=routing,
+        packs=packs,
+        allowed_tools=set(confidentiality.details["tools"]),
+        config=config,
+    )
+    usage = run.usage.as_dict()
+    print(f"turns: {run.turns}, tokens: {usage}", file=sys.stderr)
+    if run.error is not None:
+        print(f"error: {run.error}", file=sys.stderr)
         return 1
 
+    selection, submission = run.selection, run.submission
     if selection is not None:
         routing = resolve_selection(selection, routing)
         if not routing.passed:
@@ -284,10 +261,18 @@ def main(argv: list[str] | None = None) -> int:
         "domain_source": routing.details["domain_source"],
         "manifest": submission.manifest,
         "evidence": submission.evidence,
-        # Checked by code inside submit_manifest (#15, #17): what is left after the repairs.
+        # Checked by code inside submit_manifest (#15, #16, #17): what is left after the
+        # repairs. A field with a problem fails; the rest of the manifest stands.
         "validation": report(submission.violations),
+        "failed_fields": submission.failed_fields,
         "needs_review": submission.needs_review,
+        # How the agent worked: its self-reviews, the repairs, what it read, what it cost.
+        "drafts_checked": submission.drafts,
         "repairs": submission.repairs,
+        "coverage": {"page_count": document.page_count, **run.read_log.as_dict()},
+        "model": config.model,
+        "turns": run.turns,
+        "usage": usage,
     }
     print(json.dumps(output, indent=2, ensure_ascii=False))
     return 0

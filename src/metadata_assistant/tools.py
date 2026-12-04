@@ -9,7 +9,7 @@ from the text of the result.
 """
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from metadata_assistant.document import Document
@@ -69,13 +69,57 @@ class ToolRegistry:
             return ToolResult(ok=False, content=f"{type(e).__name__}: {e}")
 
 
-def make_document_tools(document: Document, max_chars: int = MAX_READ_CHARS) -> list[Tool]:
+@dataclass
+class ReadLog:
+    """What the agent has seen of the document, recorded by the document tools.
+
+    The agent's self-review (``check_manifest``, #16) shows it this coverage, so it can
+    decide where to look next instead of submitting after reading only the first pages.
+    """
+
+    pages_read: set[int] = field(default_factory=set)  # read in full with read_pages
+    searches: list[tuple[str, list[int]]] = field(default_factory=list)  # query, pages hit
+
+    @property
+    def pages_in_search_results(self) -> set[int]:
+        """Pages seen only as search snippets, not read in full."""
+        hit = {page for _, pages in self.searches for page in pages}
+        return hit - self.pages_read
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "pages_read": sorted(self.pages_read),
+            "searches": [{"query": q, "pages": pages} for q, pages in self.searches],
+        }
+
+
+def page_ranges(pages: set[int] | list[int]) -> str:
+    """``{1, 2, 3, 7}`` as ``"1-3, 7"``; ``"none"`` when empty."""
+    numbers = sorted(set(pages))
+    if not numbers:
+        return "none"
+    parts, start, prev = [], numbers[0], numbers[0]
+    for n in numbers[1:] + [None]:
+        if n is not None and n == prev + 1:
+            prev = n
+            continue
+        parts.append(str(start) if start == prev else f"{start}-{prev}")
+        if n is not None:
+            start = prev = n
+    return ", ".join(parts)
+
+
+def make_document_tools(
+    document: Document, max_chars: int = MAX_READ_CHARS, log: ReadLog | None = None
+) -> list[Tool]:
     """``read_pages`` and ``search_document``, both bound to one loaded document.
 
     Neither tool takes a path, so the agent cannot read any other file. Every result is
     capped at ``max_chars`` characters, so a long document cannot fill the model's context.
+    When ``log`` is given, the pages read and the searches made are recorded in it.
     """
     n = document.page_count
+    log = log if log is not None else ReadLog()
 
     def read_pages(start: int, end: int | None = None) -> str:
         end = start if end is None else end
@@ -102,6 +146,7 @@ def make_document_tools(document: Document, max_chars: int = MAX_READ_CHARS) -> 
                 break
             parts.append(block)
             used += len(block)
+            log.pages_read.add(number)
         return "\n".join(parts)
 
     def search_document(query: str, max_results: int = 10) -> str:
@@ -109,11 +154,14 @@ def make_document_tools(document: Document, max_chars: int = MAX_READ_CHARS) -> 
         if not needle:
             raise ValueError("query is empty")
         hits: list[str] = []
+        pages_hit: list[int] = []
         total = 0
         for number, text in enumerate(document.pages, start=1):
             flat = " ".join(text.split())
             lower = flat.lower()
             at = lower.find(needle)
+            if at != -1:
+                pages_hit.append(number)
             while at != -1:
                 total += 1
                 if len(hits) < max_results:
@@ -123,6 +171,7 @@ def make_document_tools(document: Document, max_chars: int = MAX_READ_CHARS) -> 
                     )
                     hits.append(f"[page {number}] {snippet}")
                 at = lower.find(needle, at + len(needle))
+        log.searches.append((needle, pages_hit))
         if not hits:
             return f"No matches for {query!r} in {n} pages."
         header = f"{total} match(es) for {query!r}"

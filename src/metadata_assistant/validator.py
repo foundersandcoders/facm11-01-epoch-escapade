@@ -5,6 +5,10 @@ and turns each schema error into a machine-readable ``Violation`` (field, rule, 
 then adds the checks a schema cannot express: a date that exists on the calendar, text
 that is not only whitespace, and a whole number written without a decimal point.
 
+Last come the domain's own rules (#16), from the pack's ``rules.py``: checks across fields,
+such as "a review has no sample size". A rule sees only the values that passed the checks
+above (a wrong value is replaced by null), so it can rely on their types.
+
 Nothing is coerced or repaired here: a wrong value is reported, and fixing it is the
 agent's job (#17) or a reviewer's.
 """
@@ -13,7 +17,7 @@ from __future__ import annotations
 
 import datetime
 import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import asdict, dataclass
 from enum import StrEnum
 from typing import Any
@@ -39,6 +43,14 @@ class Rule(StrEnum):
     TOO_MANY = "too_many"
     DUPLICATE = "duplicate"  # the same item twice in a list
     BLANK = "blank"  # empty or only whitespace
+    DOMAIN_RULE = "domain_rule"  # broke a rule from the pack's rules.py (#16)
+    QUOTE_NOT_FOUND = "quote_not_found"  # the quote is not on its cited page (#16)
+    NOT_IN_QUOTE = "not_in_quote"  # a stated value that its quote does not show (#16)
+
+
+# A domain rule (``rules.py``, #16) takes the manifest and yields ``(field, message)`` for
+# each problem it finds.
+DomainRule = Callable[[Mapping[str, Any]], Iterable[tuple[str, str]]]
 
 
 @dataclass(frozen=True)
@@ -72,20 +84,25 @@ _FORMAT_HINTS = {
 }
 
 
-def validate_json(text: str, fields: Sequence[FieldSpec]) -> list[Violation]:
+def validate_json(
+    text: str, fields: Sequence[FieldSpec], rules: Sequence[DomainRule] = ()
+) -> list[Violation]:
     """Parse ``text`` as JSON, then validate the manifest it holds."""
     try:
         manifest = json.loads(text)
     except json.JSONDecodeError as e:
         return [Violation(None, Rule.INVALID_JSON, f"not valid JSON: {e}")]
-    return validate_manifest(manifest, fields)
+    return validate_manifest(manifest, fields, rules)
 
 
-def validate_manifest(manifest: Any, fields: Sequence[FieldSpec]) -> list[Violation]:
+def validate_manifest(
+    manifest: Any, fields: Sequence[FieldSpec], rules: Sequence[DomainRule] = ()
+) -> list[Violation]:
     """Every violation in ``manifest``, in field order. An empty list means it is valid.
 
     Optional fields may be absent or null: that is how the agent says "not established
-    from the document". A required field that is null counts as missing.
+    from the document". A required field that is null counts as missing. ``rules`` are the
+    domain's rules (``DomainPack.rules``), run last.
     """
     if not isinstance(manifest, dict):
         return [Violation(None, Rule.NOT_AN_OBJECT, "the manifest must be a JSON object of fields")]
@@ -105,6 +122,14 @@ def validate_manifest(manifest: Any, fields: Sequence[FieldSpec]) -> list[Violat
                 )
             continue
         violations += _check_value(spec, manifest[spec.name])
+
+    if rules:
+        failed = {v.field for v in violations}
+        checked = {n: (None if n in failed else manifest.get(n)) for n in specs}
+        for rule in rules:
+            violations += [
+                Violation(name, Rule.DOMAIN_RULE, message) for name, message in rule(checked)
+            ]
 
     order = {name: i for i, name in enumerate(specs)}
     violations.sort(key=lambda v: order.get(v.field, len(order)))
