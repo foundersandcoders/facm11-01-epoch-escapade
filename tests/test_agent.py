@@ -55,7 +55,9 @@ def test_request_carries_config_tools_and_system_prompt():
     request = client.requests[0]
     assert request["model"] == "some-model"
     assert request["max_tokens"] == 123
-    assert request["system"] == "Be careful."
+    assert request["system"] == [
+        {"type": "text", "text": "Be careful.", "cache_control": {"type": "ephemeral"}}
+    ]
     assert [t["name"] for t in request["tools"]] == ["echo"]
     assert request["messages"] == [{"role": "user", "content": "hello"}]
     assert request["output_config"] == {"effort": "low"}
@@ -299,7 +301,8 @@ def test_usage_is_added_up_over_turns():
         "cache_read_input_tokens": 900,
         "cache_creation_input_tokens": 900,
     }
-    assert events[-1]["usage"]["output_tokens"] == 25
+    assert [e["usage"]["output_tokens"] for e in events if e["type"] == "stop"] == [20, 5]
+    assert not any(e["type"] == "cache_miss" for e in events)
 
 
 def test_failed_run_still_reports_turns_and_usage():
@@ -328,3 +331,32 @@ def test_fallback_can_be_turned_off():
     run(client, config=AgentConfig(model="claude-opus-5-5", fallbacks=False))
 
     assert "fallbacks" not in client.requests[0]
+
+
+def test_turn_that_reads_nothing_from_the_cache_is_reported():
+    client = FakeClient(
+        [
+            reply(tool_use("echo", {"value": "x"}), stop_reason="tool_use"),  # no cache read
+            reply(text("ok")),
+        ]
+    )
+
+    _, events = run(client)
+
+    assert [e for e in events if e["type"] == "cache_miss"] == [{"type": "cache_miss", "turn": 2}]
+
+
+def test_cached_prefix_is_the_same_every_turn():
+    """The tools and the system prompt come first in the cached prefix: if either changes
+    between turns, every turn misses the cache."""
+    client = FakeClient(
+        [reply(tool_use("echo", {"value": str(i)}), stop_reason="tool_use") for i in range(3)]
+        + [reply(text("ok"))]
+    )
+
+    run(client, terminal_registry(), system="Be careful.")
+
+    first = client.requests[0]
+    for request in client.requests[1:]:
+        assert request["tools"] == first["tools"]
+        assert request["system"] == first["system"]

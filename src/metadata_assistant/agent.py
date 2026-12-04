@@ -11,8 +11,11 @@ Cost and budget (#16):
 * The whole conversation is sent again every turn, and page reads make it long. Prompt
   caching (top-level ``cache_control``) caches the prefix up to the last block, so each
   turn pays full price only for what is new.
+  The system prompt has its own cache mark too, so the tools and the system prompt are
+  still read from the cache if the rest of the conversation misses.
 * The tokens of every turn are added up in ``Usage``, returned with the result or the
-  error, so a run's cost is known (#19, #20).
+  error, so a run's cost is known (#19, #20). From turn 2, a turn that reads nothing from
+  the cache emits a ``cache_miss`` event: a broken cache fails nothing, it only costs more.
 * The agent sees its turn budget after every tool result, so it can pace its reading and
   its self-review and still submit before the limit.
 """
@@ -100,6 +103,8 @@ def print_event(event: Event) -> None:
             else ""
         )
         print(f"[stop] {event['stop_reason']}{tokens}", file=sys.stderr)
+    elif kind == "cache_miss":
+        print(f"[warning] turn {event['turn']} read nothing from the prompt cache", file=sys.stderr)
     elif kind == "ended_by_tool":
         print(f"[done] {event['name']} accepted", file=sys.stderr)
 
@@ -156,21 +161,32 @@ def run_agent(
             "cache_control": {"type": "ephemeral"},
         }
         if system:
-            request["system"] = system
+            request["system"] = [
+                {"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}
+            ]
         if config.effort:
             request["output_config"] = {"effort": config.effort}
         if config.uses_fallbacks:
             request["betas"] = [FALLBACK_BETA]
             request["fallbacks"] = "default"
         response = create(**request)
+        turn_usage = Usage()
+        turn_usage.add(getattr(response, "usage", None))
         usage.add(getattr(response, "usage", None))
+        if turn > 1 and turn_usage.cache_read_input_tokens == 0:
+            on_event({"type": "cache_miss", "turn": turn})
 
         for block in response.content:
             if block.type == "text":
                 on_event({"type": "assistant_text", "text": block.text})
         stop_reason = response.stop_reason
         on_event(
-            {"type": "stop", "turn": turn, "stop_reason": stop_reason, "usage": usage.as_dict()}
+            {
+                "type": "stop",
+                "turn": turn,
+                "stop_reason": stop_reason,
+                "usage": turn_usage.as_dict(),
+            }
         )
 
         def fail(message: str, stop_reason: str = stop_reason, turn: int = turn) -> AgentError:

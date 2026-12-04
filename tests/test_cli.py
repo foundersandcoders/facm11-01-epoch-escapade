@@ -383,8 +383,8 @@ def test_ambiguous_document_goes_to_the_agent_without_asking(
     result = json.loads(out)
     assert (result["domain"], result["domain_source"]) == ("railway", "llm")
     assert "select_domain" in tool_names(client.requests[0])
-    assert "call select_domain once" in client.requests[0]["system"]
-    assert "<fields>" not in client.requests[0]["system"]  # no default taxonomy
+    assert "call select_domain once" in client.requests[0]["system"][0]["text"]
+    assert "<fields>" not in client.requests[0]["system"][0]["text"]  # no default taxonomy
 
 
 def test_agent_choosing_none_blocks_the_run(tmp_path, monkeypatch, capsys):
@@ -429,8 +429,8 @@ def test_prompt_and_tool_come_from_the_domain_pack(tmp_path, monkeypatch, capsys
     cli.main(["extract", str(document), "--classification", "public"])
 
     request = client.requests[0]
-    assert "<domain_description>" in request["system"]
-    assert "### subsystems" in request["system"]
+    assert "<domain_description>" in request["system"][0]["text"]
+    assert "### subsystems" in request["system"][0]["text"]
     submit_tool = next(t for t in request["tools"] if t["name"] == "submit_manifest")
     assert "subsystems" in submit_tool["input_schema"]["properties"]
 
