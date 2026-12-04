@@ -115,8 +115,8 @@ the document, the domain and where it came from, the `status`, the manifest, the
 (quote, page, basis, and whether the quote was found and the value is in it), validation,
 `failed_fields`, the review, how many drafts the agent checked, its coverage of the document, the model, the turns and the tokens used. With
 `--out folder`, the three outputs are also written as `manifest.json`, `evidence.json` and
-`review.json`; the evidence quotes the document, so the folder inherits its
-confidentiality. The turn-by-turn log goes to stderr. A run where the agent never submits
+`review.json`, with the audit trace as `trace.jsonl`; the evidence quotes the document,
+so the folder inherits its confidentiality. The turn-by-turn log goes to stderr. A run where the agent never submits
 a manifest exits with status 1.
 
 The `validation` block comes from the validator, which checks the manifest against the
@@ -132,6 +132,28 @@ metadata-assistant validate manifest.json --domain cancer
 
 It prints `{domain, valid, errors}` and exits with 0 when the manifest is valid, 1 when it
 is not, and 2 when it cannot be checked.
+
+### Audit trace
+
+Every `extract` run, blocked or not, writes an audit trace: one JSON line per event, written
+as it happens, so a run that crashes still leaves its trace. Each event has the same keys,
+`run_id`, `seq`, `time`, `step`, `duration_ms` and `data`, and the steps cover requirement
+§6: the document and settings, each gate's decision (with the declared classification and
+any markings, as ADR 0001 asks), anything the user was asked, the domain chosen and the
+taxonomy files used (with their SHA-256), every model call (tokens, duration, the model
+that answered), what the agent said, every tool call with its arguments and result,
+validation, the review status, the files written, any error, and the outcome. The run ID
+is also in the printed result and the `--out` files.
+
+The trace goes to `--trace FILE`, else `trace.jsonl` in the `--out` folder, else a new file
+in `traces/` (`METADATA_ASSISTANT_TRACE_DIR`). It quotes the document, so it inherits the
+document's confidentiality; `traces/` is gitignored. A blocked document never reaches the
+LLM, so its trace holds only the gate decisions. To read one:
+
+```bash
+metadata-assistant trace traces/20261204-172243-b96b6354b093.trace.jsonl
+metadata-assistant trace out/trace.jsonl --full    # without shortening long values
+```
 
 Each request caches the conversation so far (prompt caching), so pages already read are
 not paid in full again on later turns. With Claude Opus 5.5 and the other models that
@@ -149,7 +171,9 @@ metadata-assistant evaluate --rescore runs/eval-<time>  # score saved results ag
 
 Each gold document runs through the whole pipeline: gates, router, agent and review. The
 results are saved in `runs/eval-<time>/results/`, with `run.json` (model, effort,
-self-review) and `report.json`, so runs can be compared. The report prints, per domain,
+self-review) and `report.json`, so runs can be compared. Each document also gets its audit
+trace, `traces/<id>.trace.jsonl`, to see how the agent reached a wrong value
+(`metadata-assistant trace runs/eval-<time>/traces/railway-08.trace.jsonl`). The report prints, per domain,
 precision and recall per field, how right the review status was, and the turns and
 tokens used. A full run makes about 20 API calls of about $0.25 each.
 
@@ -169,6 +193,7 @@ those are errors that would reach the catalogue unseen.
 | Max turns | `METADATA_ASSISTANT_MAX_TURNS` | `25` |
 | Max document size (MB) | `METADATA_ASSISTANT_MAX_FILE_MB` | `50` |
 | Max PDF pages | `METADATA_ASSISTANT_MAX_PAGES` | `200` |
+| Audit trace folder | `METADATA_ASSISTANT_TRACE_DIR` | `traces` |
 
 ## Everyday commands
 
@@ -196,6 +221,7 @@ src/metadata_assistant/   the Python package
   evidence.py             evidence checks: quote on its page, stated value in its quote
   review.py               review status: per-field confidence and overall status, in code
   evaluation.py           evaluation harness: runs the gold set and scores each field
+  trace.py                audit trace: one JSONL file per run, and its readable view
   validator.py            manifest validator: checks a manifest against its domain pack, no LLM
   policy.py               confidentiality levels, policy table, markings and evidence (ADR 0001, 0002)
   config.py               model and limits

@@ -21,6 +21,7 @@ Cost and budget (#16):
 """
 
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -79,7 +80,7 @@ class AgentResult:
 
 def print_event(event: Event) -> None:
     """Default event handler: a readable line per event, on stderr so that stdout carries
-    only the result. Issue #19 adds a JSONL trace."""
+    only the result. The audit trace (#19) records the same events in a file."""
     kind = event["type"]
     if kind == "turn_start":
         print(f"\n--- Turn {event['turn']} ---", file=sys.stderr)
@@ -169,7 +170,9 @@ def run_agent(
         if config.uses_fallbacks:
             request["betas"] = [FALLBACK_BETA]
             request["fallbacks"] = "default"
+        started = time.monotonic()
         response = create(**request)
+        call_ms = (time.monotonic() - started) * 1000
         turn_usage = Usage()
         turn_usage.add(getattr(response, "usage", None))
         usage.add(getattr(response, "usage", None))
@@ -185,7 +188,10 @@ def run_agent(
                 "type": "stop",
                 "turn": turn,
                 "stop_reason": stop_reason,
+                # The model that answered: the refusal fallback may switch to another one.
+                "model": getattr(response, "model", None),
                 "usage": turn_usage.as_dict(),
+                "duration_ms": call_ms,
             }
         )
 
@@ -220,6 +226,7 @@ def run_agent(
             if block.type != "tool_use":
                 continue
             on_event({"type": "tool_call", "name": block.name, "input": block.input})
+            started = time.monotonic()
             result = registry.run(block.name, block.input)
             on_event(
                 {
@@ -227,6 +234,7 @@ def run_agent(
                     "name": block.name,
                     "ok": result.ok,
                     "content": result.content,
+                    "duration_ms": (time.monotonic() - started) * 1000,
                 }
             )
             tool_results.append(

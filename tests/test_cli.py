@@ -714,7 +714,7 @@ def test_bad_effort_setting_exits_with_code_2(tmp_path, monkeypatch, capsys):
 # ---- review status and output files (#18) ---------------------------------------------------
 
 
-def test_extract_reports_the_review_and_writes_the_three_files(tmp_path, monkeypatch, capsys):
+def test_extract_reports_the_review_and_writes_the_outputs(tmp_path, monkeypatch, capsys):
     fake_agent(monkeypatch, submit("railway", title="Railway signalling"))
     out = tmp_path / "out"
 
@@ -730,6 +730,7 @@ def test_extract_reports_the_review_and_writes_the_three_files(tmp_path, monkeyp
         "evidence.json",
         "manifest.json",
         "review.json",
+        "trace.jsonl",
     ]
     assert json.loads((out / "manifest.json").read_text()) == result["manifest"]
     assert json.loads((out / "evidence.json").read_text())["evidence"] == result["evidence"]
