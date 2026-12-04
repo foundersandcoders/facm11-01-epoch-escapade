@@ -111,6 +111,10 @@ def test_gold_quotes_are_found_in_their_pdfs(request, gold_documents, path, quot
         (30, "30 patients were enrolled"),
         (2021, "Published online May 12, 2021"),
         (0.5, "a dose of 0.5 mg"),
+        (
+            ["Iain D C Tullis", "D P Connolly"],
+            "Iain D. C. Tullis and D.P. Connolly",
+        ),  # no full stops
     ],
 )
 def test_stated_value_found_in_its_quote(value, quote):

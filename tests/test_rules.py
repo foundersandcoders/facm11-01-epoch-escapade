@@ -121,3 +121,25 @@ def test_same_standard_written_twice(packs):
     assert rule_problems(packs["railway"], manifest) == [
         ("standards_referenced", "'EN50126' and 'EN 50126' are the same standard")
     ]
+
+
+# ---- both domains ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("domain", "doc"), [("cancer", "cancer-05"), ("railway", "railway-02")])
+def test_author_names_have_no_full_stops(packs, domain, doc):
+    authors = gold(domain, doc)["authors"]
+    manifest = {**gold(domain, doc), "authors": ["D.P. Connolly", *authors[1:]]}
+
+    assert rule_problems(packs[domain], manifest) == [
+        ("authors", "'D.P. Connolly' has full stops; write initials separated by spaces")
+    ]
+
+
+def test_hyphens_and_apostrophes_stay_in_names(packs):
+    manifest = {
+        **gold("cancer", "cancer-05"),
+        "authors": ["Miriam O'Hanlon", "Alex Chehrazi-Raffle"],
+    }
+
+    assert rule_problems(packs["cancer"], manifest) == []

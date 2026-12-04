@@ -48,4 +48,17 @@ def trial_id_format(m):
             yield ("clinical_trial_id", f"{value!r} is not {prefix} followed by 8 digits")
 
 
-RULES = [review_is_a_review, sample_size_needs_people, no_url_for_unavailable_data, trial_id_format]
+def authors_without_full_stops(m):
+    """Author names are written without full stops: "Iain D C Tullis", not "Iain D. C. Tullis"."""
+    for name in m.get("authors") or []:
+        if "." in name:
+            yield ("authors", f"{name!r} has full stops; write initials separated by spaces")
+
+
+RULES = [
+    authors_without_full_stops,
+    review_is_a_review,
+    sample_size_needs_people,
+    no_url_for_unavailable_data,
+    trial_id_format,
+]

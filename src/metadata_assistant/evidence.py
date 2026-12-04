@@ -13,8 +13,9 @@ Two checks, both in code:
   (written in the quote: a title, a sample size, a DOI) or ``inferred`` (a judgement from
   the quote: a study design, a CSO area). A stated value must appear in its quote after the
   same normalisation: each item of a list, and a number with or without digit grouping
-  ("202 562" for 202562). An inferred value cannot be checked this way; the review status
-  (#18) treats it as weaker evidence.
+  ("202 562" for 202562). Full stops are ignored in text, so a name written by the
+  convention ("Iain D C Tullis") matches the byline ("Iain D. C. Tullis"). An inferred
+  value cannot be checked this way; the review status (#18) treats it as weaker evidence.
 
 A failed check fails that field, never the whole manifest. The agent sees the failures in
 ``check_manifest`` and ``submit_manifest`` and can fix them; what is left goes to review.
@@ -120,8 +121,8 @@ def value_in_quote(value: Any, quote: str) -> bool:
         return False
     if isinstance(value, int | float):
         return _number_in(value, quote)
-    needle = _compact(_clean(str(value)))
-    return bool(needle) and needle in _compact(_clean(quote))
+    needle = _compact(_clean(str(value))).replace(".", "")
+    return bool(needle) and needle in _compact(_clean(quote)).replace(".", "")
 
 
 def redact_emails(text: str) -> str:

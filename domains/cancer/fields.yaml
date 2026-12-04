@@ -25,7 +25,8 @@ authors:
   conventions: >-
     As printed in the byline, in byline order, given names first ("Usha Menon", not "Menon
     U"). Include group authors (a consortium or study group) where they appear in the
-    byline.
+    byline. Write names without full stops, initials separated by spaces ("Iain D C
+    Tullis" for "Iain D. C. Tullis"); keep hyphens and apostrophes.
   type: list[string]
   required: true
   min_items: 1

@@ -20,9 +20,11 @@ authors:
   description: Named individual authors; null for documents issued only by an organisation.
   evidence: The author byline on the first page.
   conventions: >-
-    Named individuals as printed in the byline, in byline order, given names first. Use null
-    for a document issued only by an organisation, such as an accident investigation report;
-    put the issuing body in `organisation`.
+    Named individuals as printed in the byline, in byline order, given names first. Write
+    names without full stops, initials separated by spaces ("D P Connolly" for "D.P.
+    Connolly"); keep hyphens and apostrophes. Use null for a document issued only by an
+    organisation, such as an accident investigation report; put the issuing body in
+    `organisation`.
   type: list[string]
   required: false
   group: identification

@@ -36,4 +36,16 @@ def standards_listed_once(m):
         seen.setdefault(key, standard)
 
 
-RULES = [investigation_report_method, investigation_has_an_event, standards_listed_once]
+def authors_without_full_stops(m):
+    """Author names are written without full stops: "Iain D C Tullis", not "Iain D. C. Tullis"."""
+    for name in m.get("authors") or []:
+        if "." in name:
+            yield ("authors", f"{name!r} has full stops; write initials separated by spaces")
+
+
+RULES = [
+    authors_without_full_stops,
+    investigation_report_method,
+    investigation_has_an_event,
+    standards_listed_once,
+]
