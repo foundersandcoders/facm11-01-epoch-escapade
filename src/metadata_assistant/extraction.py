@@ -11,11 +11,11 @@ quote (``evidence.py``), and what the agent has read so far (``ReadLog``). The a
 what to do with the report: fix a value, read or search where an empty field could be, or
 submit. Nothing forces another round: it is the agent's call, within its turn budget.
 
-``submit_manifest`` ends the run. It runs the same checks. Problems the agent can fix are
-sent back at most ``MAX_REPAIRS`` times, as a safety net; after that the manifest is
-accepted with its problems, which fail their fields and send the run to review (#17). A
-required field left null is never sent back: that would push the model to guess. It stays
-null, for a reviewer.
+``submit_manifest`` ends the run. It runs the same checks and records what they find, but
+it never sends a well-formed manifest back: deciding whether the work is finished is the
+agent's call, made with ``check_manifest``. Problems left at submission fail their fields
+and send the run to review (#18). Only a malformed submission (a missing key, a value of
+the wrong shape) is refused, since there is nothing to record.
 
 The taxonomy (each field's ``options`` in ``fields.yaml``) always goes to the model in full:
 rendered, it is about 1,800 tokens for cancer and 1,400 for railway.
@@ -36,7 +36,6 @@ from metadata_assistant.validator import Rule, Violation, validate_manifest
 
 MAX_QUOTE_CHARS = 500
 ENTRY_KEYS = ("value", "quote", "page", "basis")
-MAX_REPAIRS = 2  # times problems are sent back by submit_manifest (#17)
 
 _ROLE = """<role>
 You extract catalogue metadata from one document. You answer a fixed list of fields, each
@@ -86,12 +85,10 @@ Check again after real changes. Submit when the report shows nothing you can sti
 from the document. Each turn shows how many turns you have left; keep enough to submit.
 </review>"""
 
-_OUTPUT = f"""<output>
-Finish by calling submit_manifest with one entry per field. It runs the same checks; if it
-reports problems, fix them and call it again. It sends problems back at most {MAX_REPAIRS}
-times, then accepts the manifest as it is and sends it to review. Never fill a field just
-to clear an error: a required field the document does not establish stays null. The run
-ends when it accepts the manifest.
+_OUTPUT = """<output>
+Finish by calling submit_manifest with one entry per field. It accepts the manifest as it
+is and ends the run: problems still in it are recorded and send it to review. Never fill a
+field just to clear an error: a required field the document does not establish stays null.
 </output>"""
 
 
@@ -302,7 +299,6 @@ class Submission:
     evidence: dict[str, dict[str, Any] | None] | None = None
     attempts: int = 0  # submit_manifest calls, accepted or not, for the trace
     drafts: int = 0  # check_manifest calls: how much the agent reviewed its own work
-    repairs: int = 0  # submissions sent back with problems
     violations: list[Violation] = field(default_factory=list)  # left in the accepted manifest
 
     @property
@@ -311,8 +307,7 @@ class Submission:
 
     @property
     def needs_review(self) -> bool:
-        """Accepted with problems: a required field left null, or problems still there
-        after the repairs ran out."""
+        """Accepted with problems: a required field left null, or a check that failed."""
         return bool(self.violations)
 
     @property
@@ -363,7 +358,6 @@ def make_submit_manifest_tool(
     submission: Submission,
     resolve_pack: Callable[[], DomainPack],
     known_pack: DomainPack | None = None,
-    max_repairs: int = MAX_REPAIRS,
 ) -> Tool:
     """``submit_manifest``, a terminal tool: the run ends when it accepts a manifest.
 
@@ -372,9 +366,9 @@ def make_submit_manifest_tool(
     domain is chosen. ``known_pack``, when the domain is already known, puts the domain's
     fields and allowed values in the tool's input schema.
 
-    Problems the agent can fix are sent back at most ``max_repairs`` times; the next
-    submission is accepted with its violations recorded. Missing required fields are never
-    sent back. Email addresses in quotes are replaced before the evidence is stored.
+    A well-formed manifest is always accepted, with its violations recorded; only a
+    malformed one is refused. Email addresses in quotes are replaced before the evidence
+    is stored.
     """
 
     def submit_manifest(**arguments: Any) -> str:
@@ -383,19 +377,6 @@ def make_submit_manifest_tool(
             raise ValueError("a manifest was already accepted")
         pack = resolve_pack()
         draft = review_draft(arguments, pack, document)
-
-        wrong = draft.fixable
-        if wrong and submission.repairs < max_repairs:
-            submission.repairs += 1
-            left = max_repairs - submission.repairs
-            raise SubmissionError(
-                [f"'{v.field}': {v.message}" for v in wrong]
-                + [
-                    f"Fix these and submit again ({left} more time(s) after this; then the "
-                    "manifest is accepted as it is and goes to review)."
-                ]
-            )
-
         for entry in draft.evidence.values():
             if entry is not None:
                 entry["quote"] = redact_emails(entry["quote"])
@@ -419,8 +400,8 @@ def make_submit_manifest_tool(
             "page, basis}. For a value the document establishes, give a quote copied exactly "
             f"from the page (at most {MAX_QUOTE_CHARS} characters), its page number, and "
             "basis 'stated' or 'inferred'. When the document does not establish a field, set "
-            "all four to null; never guess. Review with check_manifest first. If this tool "
-            "reports problems, fix them and call it again. The run ends when it accepts."
+            "all four to null; never guess. Review with check_manifest first: this tool "
+            "accepts the manifest as it is, and problems left in it go to review."
         ),
         input_schema=_submission_schema(document, known_pack),
         func=submit_manifest,

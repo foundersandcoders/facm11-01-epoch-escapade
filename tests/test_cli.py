@@ -561,7 +561,7 @@ def test_validate_missing_file_exits_with_code_2(tmp_path, capsys):
     assert "cannot read" in capsys.readouterr().err
 
 
-# ---- repair (#17) ---------------------------------------------------------------------------
+# ---- submission (#15, #16) -----------------------------------------------------------------
 
 
 def railway_paper(tmp_path):
@@ -585,40 +585,38 @@ def test_missing_required_fields_end_in_review_without_asking(tmp_path, monkeypa
         "submit_manifest",
     ]
     assert result["needs_review"] is True
-    assert result["repairs"] == 0
+    assert "repairs" not in result
     assert "clarifications" not in result
 
 
-def test_wrong_value_is_sent_back_and_repaired(tmp_path, monkeypatch, capsys):
+def test_wrong_value_is_accepted_and_sent_to_review(tmp_path, monkeypatch, capsys):
     from fakes import reply, tool_use
 
     manifest = json.loads(GOLD_RAILWAY.read_text())["manifest"]
     quote = "A readable abstract"  # on page 1; every value is marked as a judgement from it
-    good = {
+    bad = {
         name: {"value": None, "quote": None, "page": None, "basis": None}
         if value is None
         else {"value": value, "quote": quote, "page": 1, "basis": "inferred"}
         for name, value in manifest.items()
     }
-    bad = {
-        **good,
-        "rams_aspects": {"value": ["punctuality"], "quote": quote, "page": 1, "basis": "inferred"},
+    bad["rams_aspects"] = {
+        "value": ["punctuality"],
+        "quote": quote,
+        "page": 1,
+        "basis": "inferred",
     }
     client = fake_agent(
-        monkeypatch,
-        reply(tool_use("submit_manifest", bad, "first"), stop_reason="tool_use"),
-        reply(tool_use("submit_manifest", good, "second"), stop_reason="tool_use"),
+        monkeypatch, reply(tool_use("submit_manifest", bad, "only"), stop_reason="tool_use")
     )
 
-    cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
+    code = cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
 
     result = json.loads(capsys.readouterr().out)
-    sent_back = client.requests[1]["messages"][-1]["content"][0]
-    assert sent_back["is_error"] is True
-    assert "'rams_aspects': item 1: 'punctuality'" in sent_back["content"]
-    assert result["repairs"] == 1
-    assert result["needs_review"] is False
-    assert result["validation"] == {"valid": True, "errors": []}
+    assert code == 0 and len(client.requests) == 1  # never sent back
+    assert result["manifest"]["rams_aspects"] == ["punctuality"]
+    assert result["failed_fields"] == ["rams_aspects"]
+    assert result["needs_review"] is True
 
 
 # ---- self-review and evidence (#16) ---------------------------------------------------------
@@ -647,7 +645,6 @@ def test_agent_reviews_its_draft_then_submits(tmp_path, monkeypatch, capsys):
     assert "'title': the quote is not on page 1" in report["content"]
     assert "Coverage of the 1 pages: read in full: 1;" in report["content"]
     assert result["drafts_checked"] == 1
-    assert result["repairs"] == 0
     assert result["coverage"] == {"page_count": 1, "pages_read": [1], "searches": []}
     assert result["turns"] == 3
     assert result["usage"]["input_tokens"] == 30
@@ -655,14 +652,14 @@ def test_agent_reviews_its_draft_then_submits(tmp_path, monkeypatch, capsys):
 
 def test_quote_not_on_its_page_fails_the_field_not_the_manifest(tmp_path, monkeypatch, capsys):
     wrong = submit("railway", title="Railway timetables", call_id="s")
-    fake_agent(monkeypatch, wrong, wrong, wrong)  # sent back twice, then accepted for review
+    client = fake_agent(monkeypatch, wrong)
 
     code = cli.main(["extract", str(railway_paper(tmp_path)), "--classification", "public"])
 
     result = json.loads(capsys.readouterr().out)
     assert code == 0
     assert result["manifest"]["title"] == "Railway timetables"
-    assert result["repairs"] == 2
+    assert len(client.requests) == 1  # accepted on the first call, for review
     assert "title" in result["failed_fields"]
     assert result["evidence"]["title"]["quote_found"] is False
     rules = {(e["field"], e["rule"]) for e in result["validation"]["errors"]}

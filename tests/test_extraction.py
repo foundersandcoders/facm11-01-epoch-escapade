@@ -10,7 +10,6 @@ from metadata_assistant.document import Document
 from metadata_assistant.domains import load_packs
 from metadata_assistant.extraction import (
     MAX_QUOTE_CHARS,
-    MAX_REPAIRS,
     Submission,
     SubmissionError,
     build_system_prompt,
@@ -267,7 +266,7 @@ def test_tool_fails_until_the_domain_is_known(packs):
     assert not submission.submitted
 
 
-# ---- validation and repair (#17) -----------------------------------------------------------
+# ---- validation at submission (#15, #16) ---------------------------------------------------
 
 
 def gold_entries(domain="railway", doc="railway-01"):
@@ -296,12 +295,10 @@ def test_valid_manifest_is_accepted_without_review(packs):
 
     assert result.ok and "goes to review" not in result.content
     assert submission.violations == [] and not submission.needs_review
-    assert submission.repairs == 0
 
 
-def test_wrong_values_are_sent_back_then_accepted_for_review(packs):
+def test_wrong_values_are_accepted_and_sent_to_review(packs):
     submission = Submission()
-    registry = submit_tool(packs["railway"], submission)
     arguments = gold_entries()
     arguments["rams_aspects"] = {
         "value": ["punctuality"],
@@ -310,38 +307,28 @@ def test_wrong_values_are_sent_back_then_accepted_for_review(packs):
         "basis": "inferred",
     }
 
-    first = registry.run("submit_manifest", arguments)
-    second = registry.run("submit_manifest", arguments)
-    third = registry.run("submit_manifest", arguments)
+    result = submit_tool(packs["railway"], submission).run("submit_manifest", arguments)
 
-    assert not first.ok and "'rams_aspects': item 1: 'punctuality'" in first.content
-    assert "1 more time(s)" in first.content
-    assert not second.ok and "0 more time(s)" in second.content
-    assert third.ok and "goes to review" in third.content
-    assert submission.repairs == MAX_REPAIRS == 2
+    assert result.ok and "goes to review" in result.content
+    assert "'rams_aspects': item 1: 'punctuality'" in result.content
     assert [(v.field, v.rule) for v in submission.violations] == [
         ("rams_aspects", Rule.NOT_ALLOWED)
     ]
-    assert submission.needs_review and submission.attempts == 3
+    assert submission.failed_fields == ["rams_aspects"]
+    assert submission.needs_review and submission.attempts == 1
 
 
-def test_repaired_manifest_is_accepted_clean(packs):
+def test_malformed_submission_is_refused(packs):
     submission = Submission()
-    registry = submit_tool(packs["railway"], submission)
-    wrong = gold_entries()
-    wrong["publication_year"] = {
-        "value": "2019",
-        "quote": "a quote",
-        "page": 1,
-        "basis": "inferred",
-    }
+    arguments = gold_entries()
+    del arguments["title"]
 
-    assert not registry.run("submit_manifest", wrong).ok
-    assert registry.run("submit_manifest", gold_entries()).ok
-    assert submission.repairs == 1 and not submission.needs_review
+    result = submit_tool(packs["railway"], submission).run("submit_manifest", arguments)
+
+    assert not result.ok and not submission.submitted
 
 
-def test_missing_required_field_is_never_sent_back(packs):
+def test_missing_required_field_is_accepted_for_review(packs):
     submission = Submission()
     arguments = gold_entries()
     arguments["research_method"] = dict(NULL)
@@ -349,15 +336,15 @@ def test_missing_required_field_is_never_sent_back(packs):
     result = submit_tool(packs["railway"], submission).run("submit_manifest", arguments)
 
     assert result.ok and "'research_method': required field is null" in result.content
-    assert submission.repairs == 0
     assert submission.needs_review
 
 
-def test_prompt_states_the_repair_limit(packs):
+def test_prompt_says_submission_is_final(packs):
     prompt = build_system_prompt(packs["cancer"])
 
-    assert "back at most 2" in prompt
-    assert "Never fill a field just" in prompt
+    assert "problems still in it are recorded and send it to review" in prompt
+    assert "back at most" not in prompt
+    assert "Never fill a\nfield just to clear an error" in prompt
 
 
 # ---- self-review with check_manifest (#16) -------------------------------------------------
@@ -447,41 +434,18 @@ def test_check_manifest_after_submission_is_refused(packs):
     assert not result.ok and "already accepted" in result.content
 
 
-def test_drafts_do_not_use_up_the_repairs(packs):
-    submission = Submission()
-    pack = packs["railway"]
-    arguments = gold_entries()
-    arguments["rams_aspects"] = {
-        "value": ["punctuality"],
-        "quote": "a quote",
-        "page": 1,
-        "basis": "inferred",
-    }
-    checker = check_tool(pack, submission)
-
-    for _ in range(3):
-        checker.run("check_manifest", arguments)
-    sent_back = submit_tool(pack, submission).run("submit_manifest", arguments)
-
-    assert submission.drafts == 3
-    assert not sent_back.ok and "2 more time(s)" not in sent_back.content
-    assert "1 more time(s)" in sent_back.content
-
-
 # ---- evidence in submit_manifest (#16) ------------------------------------------------------
 
 
-def test_bad_evidence_is_sent_back_then_fails_only_its_field(packs):
+def test_bad_evidence_is_accepted_and_fails_only_its_field(packs):
     submission = Submission()
     pack = packs["railway"]
     arguments = gold_entries()
     arguments["title"] = {**arguments["title"], "quote": "not in the document"}
-    registry = submit_tool(pack, submission)
 
-    results = [registry.run("submit_manifest", arguments) for _ in range(3)]
+    result = submit_tool(pack, submission).run("submit_manifest", arguments)
 
-    assert [r.ok for r in results] == [False, False, True]
-    assert "'title': the quote is not on page 1" in results[0].content
+    assert result.ok and "'title': the quote is not on page 1" in result.content
     assert submission.failed_fields == ["title"]
     assert submission.evidence["title"]["quote_found"] is False
     assert submission.evidence["subsystems"]["quote_found"] is True

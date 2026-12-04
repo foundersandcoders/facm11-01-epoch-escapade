@@ -82,26 +82,25 @@ reports, without ending the run, everything code can check:
 The agent decides what to do with the report: fix a value, read or search where an empty
 field could be, check again, or submit. Each turn it sees how many turns it has left.
 
-`submit_manifest` ends the run and runs the same checks. Problems are sent back to the
-agent at most twice; then the manifest is accepted as it is. A problem fails its field, not
-the manifest: the field is listed in `failed_fields` and the run is marked `needs_review`.
-A required field the document does not establish is never sent back, since that would
-push the model to guess, and the agent never asks you about it: the field stays null and
-the run is marked `needs_review`, for a reviewer. Email addresses in quotes are replaced
+`submit_manifest` ends the run. It runs the same checks and accepts the manifest as it is:
+code never sends the work back, since deciding when it is finished is the agent's call,
+made with `check_manifest`. A problem left at submission fails its field, not the
+manifest: the field is listed in `failed_fields` and the run is marked `needs_review`. A
+required field the document does not establish stays null, and the agent never asks you
+about it: the run is marked `needs_review`, for a reviewer. Email addresses in quotes are replaced
 with `[email]` before they are stored.
 
 The result is printed to stdout as JSON, so it can be piped or saved with `> result.json`:
 the document, the domain and where it came from, the manifest, the evidence (quote, page,
 basis, and whether the quote was found and the value is in it), validation,
-`failed_fields`, `needs_review`, how many drafts the agent checked and how many repairs it
-needed, its coverage of the document, the model, the turns and the tokens used. The
+`failed_fields`, `needs_review`, how many drafts the agent checked, its coverage of the document, the model, the turns and the tokens used. The
 turn-by-turn log goes to stderr. A run where the agent never submits a manifest exits with
 status 1.
 
 The `validation` block comes from the validator, which checks the manifest against the
 domain pack with no LLM: required fields, allowed values, types, formats (URL, DOI, date),
 lengths, list sizes and the domain's rules. Each problem is reported as `{field, rule, message}`; the block
-shows what is left after the repairs. The same check runs on its own, for a manifest file or
+shows what is left at submission. The same check runs on its own, for a manifest file or
 a saved `extract` result:
 
 ```bash

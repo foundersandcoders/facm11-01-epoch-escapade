@@ -261,14 +261,13 @@ def main(argv: list[str] | None = None) -> int:
         "domain_source": routing.details["domain_source"],
         "manifest": submission.manifest,
         "evidence": submission.evidence,
-        # Checked by code inside submit_manifest (#15, #16, #17): what is left after the
-        # repairs. A field with a problem fails; the rest of the manifest stands.
+        # Checked by code inside submit_manifest (#15, #16): what is left at submission.
+        # A field with a problem fails; the rest of the manifest stands.
         "validation": report(submission.violations),
         "failed_fields": submission.failed_fields,
         "needs_review": submission.needs_review,
-        # How the agent worked: its self-reviews, the repairs, what it read, what it cost.
+        # How the agent worked: its self-reviews, what it read, what it cost.
         "drafts_checked": submission.drafts,
-        "repairs": submission.repairs,
         "coverage": {"page_count": document.page_count, **run.read_log.as_dict()},
         "model": config.model,
         "turns": run.turns,

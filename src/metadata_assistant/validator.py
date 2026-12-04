@@ -28,7 +28,7 @@ from metadata_assistant.fields import FieldSpec, manifest_json_schema
 
 
 class Rule(StrEnum):
-    """What a violation broke. Stable codes for the repair loop (#17) and reports (#20)."""
+    """What a violation broke. Stable codes for the agent's review (#16) and reports (#20)."""
 
     INVALID_JSON = "invalid_json"
     NOT_AN_OBJECT = "not_an_object"
