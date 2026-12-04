@@ -1,10 +1,11 @@
-"""Command-line entry point: ``metadata-assistant extract <file>`` and
-``metadata-assistant validate <manifest.json>``.
+"""Command-line entry point: ``metadata-assistant extract <file>``,
+``metadata-assistant validate <manifest.json>`` and ``metadata-assistant evaluate``.
 
 This is the only place that creates the real API client.
 """
 
 import argparse
+import datetime
 import json
 import os
 import sys
@@ -139,6 +140,26 @@ def build_parser() -> argparse.ArgumentParser:
         "from the file)",
     )
     validate.add_argument("--domain", help="Domain pack to check against (e.g. cancer)")
+    evaluate = commands.add_parser(
+        "evaluate", help="Run the pipeline over the gold set and score each field (#20)"
+    )
+    evaluate.add_argument(
+        "--only", nargs="+", default=(), metavar="ID", help="Gold documents to run, e.g. cancer-01"
+    )
+    evaluate.add_argument(
+        "--out", type=Path, help="Folder for the results and report (default runs/eval-<time>)"
+    )
+    evaluate.add_argument(
+        "--no-self-review",
+        action="store_true",
+        help="Run without check_manifest, to measure what the self-review is worth",
+    )
+    evaluate.add_argument(
+        "--rescore",
+        type=Path,
+        metavar="FOLDER",
+        help="Score the saved results of an earlier run again, with no API call",
+    )
     return parser
 
 
@@ -178,10 +199,68 @@ def validate_file(path: Path, domain: str | None) -> int:
     return 0 if not violations else 1
 
 
+def evaluate_gold(args: argparse.Namespace) -> int:
+    """``evaluate``: run the gold set (or score a saved run again) and print the report.
+    Exit 0 when every document ran, 1 when some failed, 2 when nothing could run."""
+    from metadata_assistant import evaluation
+
+    packs = load_packs()
+    if args.rescore is not None:
+        folder = args.rescore
+        results = evaluation.load_results(folder)
+        if not results:
+            print(f"error: no results in {folder / 'results'}", file=sys.stderr)
+            return 2
+    else:
+        documents = evaluation.gold_documents(only=args.only)
+        if not documents:
+            print("error: no gold document matches --only", file=sys.stderr)
+            return 2
+        if not os.environ.get("ANTHROPIC_API_KEY"):
+            print("error: ANTHROPIC_API_KEY is not set (see README, Setup)", file=sys.stderr)
+            return 2
+        try:
+            config = AgentConfig.from_env()
+        except ValueError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 2
+        stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%d-%H%M%S")
+        folder = args.out or Path("runs") / f"eval-{stamp}"
+        self_review = not args.no_self_review
+        evaluation.save(
+            folder,
+            "run.json",
+            {
+                "started": stamp,
+                "model": config.model,
+                "effort": config.effort,
+                "self_review": self_review,
+                "documents": [doc for _, doc in documents],
+            },
+        )
+        client = make_client()
+        results = []
+        for number, (domain, doc_id) in enumerate(documents, start=1):
+            print(f"\n=== {doc_id} ({number} of {len(documents)}) ===", file=sys.stderr)
+            result = evaluation.run_document(
+                client, domain, doc_id, packs, config, self_review=self_review
+            )
+            evaluation.save(folder / "results", f"{doc_id}.json", result)
+            results.append(result)
+
+    report_ = evaluation.score_results(results, packs)
+    evaluation.save(folder, "report.json", report_)
+    print(evaluation.format_report(report_))
+    print(f"\nsaved to {folder}", file=sys.stderr)
+    return 1 if any(r.get("error") for r in results) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "validate":
         return validate_file(args.path, args.domain)
+    if args.command == "evaluate":
+        return evaluate_gold(args)
 
     path: Path = args.path
     for gate in (

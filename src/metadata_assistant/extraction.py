@@ -95,12 +95,15 @@ field just to clear an error: a required field the document does not establish s
 </output>"""
 
 
-def build_system_prompt(pack: DomainPack | None) -> str:
+def build_system_prompt(pack: DomainPack | None, self_review: bool = True) -> str:
     """The system prompt, in XML-tagged sections. With ``pack=None`` the domain is not yet
     known: the agent is told to choose it first, and ``select_domain`` returns the domain
-    and its fields."""
+    and its fields. ``self_review=False`` leaves out the review section, for the
+    evaluation's comparison run without ``check_manifest`` (#20)."""
     middle = pack.instructions() if pack is not None else _CHOOSE_DOMAIN
-    return "\n\n".join([_ROLE, _DOCUMENT_IS_DATA, _INSTRUCTIONS, middle, _REVIEW, _OUTPUT])
+    sections = [_ROLE, _DOCUMENT_IS_DATA, _INSTRUCTIONS, middle]
+    sections += [_REVIEW] if self_review else []
+    return "\n\n".join([*sections, _OUTPUT])
 
 
 # ---- submit_manifest ---------------------------------------------------------------------
@@ -421,6 +424,7 @@ def make_submit_manifest_tool(
     submission: Submission,
     resolve_pack: Callable[[], DomainPack],
     known_pack: DomainPack | None = None,
+    self_review: bool = True,
 ) -> Tool:
     """``submit_manifest``, a terminal tool: the run ends when it accepts a manifest.
 
@@ -464,8 +468,9 @@ def make_submit_manifest_tool(
             "page, basis}. For a value the document establishes, give a quote copied exactly "
             f"from the page (at most {MAX_QUOTE_CHARS} characters), its page number, and "
             "basis 'stated' or 'inferred'. When the document does not establish a field, set "
-            "all four to null; never guess. Review with check_manifest first: this tool "
-            "accepts the manifest as it is, and problems left in it go to review."
+            "all four to null; never guess. "
+            + ("Review with check_manifest first. " if self_review else "")
+            + "This tool accepts the manifest as it is; problems left in it go to review."
         ),
         input_schema=_submission_schema(document, known_pack),
         func=submit_manifest,

@@ -68,13 +68,15 @@ def run_extraction(
     allowed_tools: frozenset[str] | set[str],
     config: AgentConfig | None = None,
     on_event: EventHandler = print_event,
+    self_review: bool = True,
 ) -> ExtractionRun:
     """Run the agent on ``document``.
 
     ``routing`` is the router's decision: passed with a domain, or failed with
     ``AMBIGUOUS_DOMAIN`` and candidates, in which case the agent chooses with
     ``select_domain``. An ``AgentError`` is caught and returned in ``ExtractionRun.error``,
-    with the turns and tokens used so far.
+    with the turns and tokens used so far. ``self_review=False`` runs without
+    ``check_manifest``, to measure what the self-review is worth (#20).
     """
     log = ReadLog()
     registry = build_registry(document, allowed_tools, log)
@@ -94,8 +96,11 @@ def run_extraction(
             # Fails until the agent has chosen a domain (DomainSelection.require).
             return packs[selection.require()]
 
-    registry.register(make_check_manifest_tool(document, submission, resolve_pack, log, pack))
-    registry.register(make_submit_manifest_tool(document, submission, resolve_pack, pack))
+    if self_review:
+        registry.register(make_check_manifest_tool(document, submission, resolve_pack, log, pack))
+    registry.register(
+        make_submit_manifest_tool(document, submission, resolve_pack, pack, self_review=self_review)
+    )
 
     run = ExtractionRun(submission=submission, read_log=log, selection=selection)
     try:
@@ -107,7 +112,7 @@ def run_extraction(
             ),
             registry=registry,
             config=config,
-            system=build_system_prompt(pack),
+            system=build_system_prompt(pack, self_review),
             on_event=on_event,
         )
         run.usage, run.turns = run.agent.usage, run.agent.turns
