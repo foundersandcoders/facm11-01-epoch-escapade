@@ -195,6 +195,35 @@ those are errors that would reach the catalogue unseen.
 | Max PDF pages | `METADATA_ASSISTANT_MAX_PAGES` | `200` |
 | Audit trace folder | `METADATA_ASSISTANT_TRACE_DIR` | `traces` |
 
+### Demo web app
+
+A browser view of everything above, for demonstrations:
+
+```bash
+pip install -e ".[web]"          # FastAPI and uvicorn; included in [dev]
+metadata-assistant serve         # then open http://127.0.0.1:8000
+```
+
+- **Extract**: replay a saved gold run step by step (no API call), or upload a document
+  and watch it go through the gates, the router, each agent turn and tool call, the
+  self-check, validation and review. The manifest shows each field's confidence; click a
+  field to see its quote highlighted on its page, with the checks code ran on it. A
+  document with no classification is answered on the page, as the CLI would ask.
+- **Guardrails**: ten sample files that each meet one check: wrong type, empty, renamed,
+  corrupted, encrypted, a confidentiality marking, no evidence of publication, out of
+  domain, an ambiguous domain and instructions hidden in the text. The first eight stop
+  before any LLM call and need no API key.
+- **Trace**: any run's audit trace as a timeline, or a `.jsonl` file opened in the browser.
+
+Live runs call the same `extract` as the command line, with `--no-input`, so they meet
+exactly the same checks and write the same trace. Without `ANTHROPIC_API_KEY` they stop
+after the router. Replays read a saved `evaluate` folder, `runs/eval-traced` by default
+(`METADATA_ASSISTANT_DEMO_RUNS`); uploads and live runs go to `runs/web/`
+(`METADATA_ASSISTANT_WEB_DIR`), which is gitignored because their traces quote the
+document. The server listens on localhost only unless you pass `--host`. Deep links such
+as `#replay=cancer-08&field=clinical_trial_id` or `#view=guardrails` open a view directly,
+for a demo script.
+
 ## Everyday commands
 
 | Task | Command |
@@ -226,6 +255,7 @@ src/metadata_assistant/   the Python package
   policy.py               confidentiality levels, policy table, markings and evidence (ADR 0001, 0002)
   config.py               model and limits
   cli.py                  the `metadata-assistant` command
+  web/                    demo web app (`metadata-assistant serve`): server, samples, static page
 tests/                    unit tests (no API key needed)
 domains/                  one folder per domain: taxonomy, manifest schema, prompt, rules
 .github/workflows/ci.yml  lint + tests on every pull request

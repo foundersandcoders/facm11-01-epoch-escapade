@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Metadata Assistant · demo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Metadata Assistant</h1>
+    <p>The LLM interprets and extracts; Python checks.</p>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-view="extract" aria-selected="true">Extract</button>
+    <button role="tab" data-view="guardrails">Guardrails</button>
+    <button role="tab" data-view="trace">Trace</button>
+  </nav>
+  <span id="mode" class="pill">…</span>
+</header>
+
+<main>
+  <!-- ============ Extract ============ -->
+  <section id="view-extract" class="view">
+    <div class="sources">
+      <form id="replay-form" class="card">
+        <h2>Replay a gold run</h2>
+        <p class="hint">A saved run on one of the 20 gold documents. No API call, no cost.</p>
+        <select id="replay-id" aria-label="Gold document"></select>
+        <div class="row">
+          <label class="inline"><input type="checkbox" id="replay-animate" checked> play step by step</label>
+          <button type="submit">Replay</button>
+        </div>
+      </form>
+      <form id="live-form" class="card">
+        <h2>Run on your document</h2>
+        <p class="hint" id="live-hint">PDF or plain text, public documents only.</p>
+        <input type="file" id="live-file" accept=".pdf,.txt" aria-label="Document">
+        <div class="row">
+          <label>Domain
+            <select id="live-domain"><option value="">let the router decide</option></select>
+          </label>
+          <label>Classification
+            <select id="live-class"><option value="">not declared</option></select>
+          </label>
+          <button type="submit">Run</button>
+        </div>
+      </form>
+    </div>
+
+    <ol id="stages" class="stages" aria-label="Pipeline"></ol>
+
+    <div id="ask" class="card ask" hidden>
+      <h2>How is this document classified?</h2>
+      <p id="ask-why"></p>
+      <div id="ask-choices" class="row"></div>
+    </div>
+
+    <div class="columns">
+      <div class="card">
+        <h2>Activity <span id="run-label" class="muted"></span></h2>
+        <ol id="timeline" class="timeline"><li class="muted">Choose a document above.</li></ol>
+      </div>
+      <div>
+        <div class="card" id="result-card" hidden>
+          <div class="result-head">
+            <h2>Manifest</h2>
+            <span id="status" class="badge"></span>
+          </div>
+          <ul id="reasons" class="reasons"></ul>
+          <div id="usage" class="muted small"></div>
+          <div id="coverage" class="coverage"></div>
+          <table class="manifest">
+            <thead><tr><th>Field</th><th>Value</th><th>Confidence</th><th>Page</th></tr></thead>
+            <tbody id="manifest"></tbody>
+          </table>
+          <p class="legend small">
+            <span class="conf high">high</span> stated, quote on its page, value in the quote ·
+            <span class="conf medium">medium</span> inferred: a person checks the judgement ·
+            <span class="conf low">low</span> a check failed ·
+            <span class="conf none">none</span> empty
+          </p>
+        </div>
+        <div class="card" id="page-card" hidden>
+          <div class="result-head">
+            <h2 id="page-title">Evidence</h2>
+            <a id="page-pdf" target="_blank" rel="noopener">open the PDF at this page</a>
+          </div>
+          <div id="page-checks" class="checks"></div>
+          <pre id="page-text" class="page"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ Guardrails ============ -->
+  <section id="view-guardrails" class="view" hidden>
+    <p class="lead">Each file meets one check. Most stop before any LLM call, so they need no
+      API key; the last two need the agent.</p>
+    <button id="run-all">Run every check that needs no key</button>
+    <div id="samples" class="samples"></div>
+  </section>
+
+  <!-- ============ Trace ============ -->
+  <section id="view-trace" class="view" hidden>
+    <div class="card">
+      <h2>Audit trace</h2>
+      <p class="hint">Every run writes one JSON line per event: gates, routing, each model
+        turn and tool call, validation, review. Pick a run or open a <code>.jsonl</code> file
+        (it is read in your browser, not uploaded).</p>
+      <div class="row">
+        <select id="trace-pick" aria-label="Run"></select>
+        <input type="file" id="trace-file" accept=".jsonl,.json" aria-label="Trace file">
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="trace-title">Events</h2>
+      <table class="trace">
+        <thead><tr><th>Time</th><th>Step</th><th>What happened</th><th>Took</th></tr></thead>
+        <tbody id="trace-rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 """Command-line entry point: ``metadata-assistant extract <file>``,
-``metadata-assistant validate <manifest.json>``, ``metadata-assistant evaluate`` and
-``metadata-assistant trace <file>``.
+``metadata-assistant validate <manifest.json>``, ``metadata-assistant evaluate``,
+``metadata-assistant trace <file>`` and ``metadata-assistant serve`` (the demo web app).
 
 This is the only place that creates the real API client.
 """
@@ -175,6 +175,9 @@ def build_parser() -> argparse.ArgumentParser:
     show = commands.add_parser("trace", help="Print a saved audit trace, one line per event")
     show.add_argument("path", type=Path, help="A trace file (.jsonl)")
     show.add_argument("--full", action="store_true", help="Do not shorten long values")
+    serve = commands.add_parser("serve", help="Start the demo web app (needs the [web] extra)")
+    serve.add_argument("--host", default="127.0.0.1", help="Address to listen on")
+    serve.add_argument("--port", type=int, default=8000, help="Port to listen on")
     return parser
 
 
@@ -279,6 +282,8 @@ def main(argv: list[str] | None = None) -> int:
         return evaluate_gold(args)
     if args.command == "trace":
         return show_trace(args.path, args.full)
+    if args.command == "serve":
+        return serve_web(args.host, args.port)
 
     trace = open_trace(args)
     code = 1
@@ -461,6 +466,18 @@ def extract(args: argparse.Namespace, trace: Trace) -> int:
         print(f"wrote manifest.json, evidence.json and review.json to {args.out}", file=sys.stderr)
     trace.event("output", None, written=written, manifest=submission.manifest)
     print(json.dumps(output, indent=2, ensure_ascii=False))
+    return 0
+
+
+def serve_web(host: str, port: int) -> int:
+    """``serve``: the demo web app (#23). Its packages are optional, so imported here."""
+    try:
+        from metadata_assistant.web.app import serve
+    except ImportError as e:
+        print(f"error: {e.name} is not installed; run: pip install -e '.[web]'", file=sys.stderr)
+        return 2
+    print(f"demo at http://{host}:{port}", file=sys.stderr)
+    serve(host, port)
     return 0
 
 
